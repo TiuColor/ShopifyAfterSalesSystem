@@ -1,0 +1,23 @@
+[
+  {"field_key":"Platform","label":"Amazon","value":"AM","sort_order":0},
+  {"field_key":"Platform","label":"OTTO","value":"OT","sort_order":1},
+  {"field_key":"Platform","label":"TikTok","value":"TK","sort_order":2},
+  {"field_key":"Platform","label":"Cdiscount","value":"CD","sort_order":3},
+  {"field_key":"Platform","label":"Temu","value":"TM","sort_order":4},
+  {"field_key":"Platform","label":"Others","value":"RE","sort_order":5},
+  {"field_key":"Country","label":"United States","value":"US","sort_order":6},
+  {"field_key":"Country","label":"Canada","value":"CA","sort_order":7},
+  {"field_key":"Country","label":"United Kingdom","value":"UK","sort_order":8},
+  {"field_key":"Country","label":"Germany","value":"DE","sort_order":9},
+  {"field_key":"Country","label":"Italy","value":"IT","sort_order":10},
+  {"field_key":"Country","label":"France","value":"FR","sort_order":11},
+  {"field_key":"Country","label":"Spain","value":"ES","sort_order":12},
+  {"field_key":"Country","label":"Australia","value":"AU","sort_order":13},
+  {"field_key":"Product model","label":"2408B","value":"1002408B","sort_order":14},
+  {"field_key":"Product model","label":"2408F","value":"1002408F","sort_order":15},
+  {"field_key":"Product model","label":"2506","value":"10002506","sort_order":16},
+  {"field_key":"Product model","label":"306","value":"10000306","sort_order":17},
+  {"field_key":"Product model","label":"209","value":"10000209","sort_order":18},
+  {"field_key":"Product model","label":"201","value":"10000201","sort_order":19},
+  {"field_key":"Product model","label":"Others","value":"100000RE","sort_order":20}
+]

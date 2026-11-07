@@ -3,19 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>YOIMOIMO 管理中心 (v2.5)</title>
+    <title>YOIMOIMO 管理中心 (v2.7)</title>
     <style>
         :root { --primary: #007bff; --sidebar-bg: #1e293b; --sidebar-hover: #334155; --sidebar-active: #0ea5e9; --bg-color: #f0f2f5; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg-color); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 240px; background: var(--sidebar-bg); color: white; display: flex; flex-direction: column; transition: width 0.3s; overflow-y: auto; }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg-color); height: 100vh; overflow: hidden; }
+        #loginView { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+        #loginView.hidden { display: none; }
+        .login-card { background: white; padding: 36px 32px; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.25); width: 100%; max-width: 380px; }
+        .login-card h1 { margin: 0 0 8px; font-size: 22px; text-align: center; color: #1e293b; }
+        .login-card .sub { text-align: center; color: #64748b; font-size: 13px; margin-bottom: 24px; }
+        .login-card .form-group { margin-bottom: 16px; }
+        .login-card label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #475569; }
+        .login-card input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .login-card input:focus { border-color: var(--primary); outline: none; }
+        .login-card button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+        .login-card button:hover { background: #0056b3; }
+        .login-error { color: #dc3545; font-size: 13px; margin-top: 12px; text-align: center; display: none; font-weight: 600; }
+
+        #appView { display: none; height: 100vh; }
+        #appView.show { display: flex; }
+        .sidebar { width: 240px; background: var(--sidebar-bg); color: white; display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
         .sidebar-header { padding: 20px; font-size: 18px; font-weight: bold; border-bottom: 1px solid #334155; text-align: center; letter-spacing: 1px; }
+        .sidebar-user { padding: 10px 16px; font-size: 12px; color: #94a3b8; border-bottom: 1px solid #334155; }
+        .sidebar-nav { flex: 1; overflow-y: auto; }
+        .sidebar-footer { padding: 12px; border-top: 1px solid #334155; }
+        .sidebar-footer button { width: 100%; background: #475569; }
+        .sidebar-footer button:hover { background: #64748b; }
         .menu-item { padding: 15px 20px; cursor: pointer; transition: background 0.2s; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
         .menu-item:hover { background: var(--sidebar-hover); }
         .menu-item.active { background: var(--sidebar-active); color: white; border-left: 4px solid white; }
-        
-        /* 二级菜单样式 */
+        .menu-item.hidden-menu { display: none !important; }
         .submenu { display: none; background: #0f172a; }
         .submenu.open { display: block; }
+        .submenu.hidden-menu { display: none !important; }
         .submenu-item { padding: 12px 20px 12px 45px; cursor: pointer; font-size: 13px; color: #cbd5e1; transition: background 0.2s; }
         .submenu-item:hover { background: var(--sidebar-hover); color: white; }
         .submenu-item.active { color: var(--sidebar-active); font-weight: bold; background: #1e293b; }
@@ -29,161 +50,752 @@
         h2 { font-size: 20px; margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 15px; color: #333; }
         .form-group { margin-bottom: 18px; }
         label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; color: #555; }
-        input[type="text"], input[type="password"], textarea { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; transition: border 0.2s; font-family: inherit; }
-        input:focus, textarea:focus { border-color: var(--primary); outline: none; }
+        input[type="text"], input[type="password"], textarea, select { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; transition: border 0.2s; font-family: inherit; }
+        input:focus, textarea:focus, select:focus { border-color: var(--primary); outline: none; }
         button { padding: 10px 18px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: bold; transition: background 0.2s; }
         button:hover { background: #0056b3; }
         .btn-success { background: #28a745; } .btn-success:hover { background: #218838; }
         .btn-danger { background: #dc3545; padding: 6px 10px; font-size: 12px; } .btn-danger:hover { background: #c82333; }
+        .btn-secondary { background: #64748b; } .btn-secondary:hover { background: #475569; }
         .msg { color: green; font-size: 14px; margin-top: 10px; display: none; font-weight: bold; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 14px; }
-        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; vertical-align: middle; }
         th { background: #f8fafc; font-weight: 600; color: #475569; }
         td input { padding: 8px; font-size: 13px; margin-bottom: 0; border: 1px solid #e2e8f0; width: 100%; box-sizing: border-box; }
-        @media (max-width: 768px) { body { flex-direction: column; } .sidebar { width: 100%; flex-direction: row; overflow-x: auto; height: 60px; } .sidebar-header { display: none; } .menu-item { padding: 0 15px; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; height: 100%; } .menu-item.active { border-left: none; border-bottom: 3px solid white; } .main-content { padding: 15px; } }
+        .perm-checks { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+        .perm-checks label { display: flex; align-items: center; gap: 6px; font-weight: 500; margin: 0; cursor: pointer; }
+        .perm-checks input[type="checkbox"] { width: 16px; height: 16px; }
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 100; align-items: center; justify-content: center; }
+        .modal-bg.open { display: flex; }
+        .modal { background: white; border-radius: 10px; padding: 24px; width: 100%; max-width: 440px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal h3 { margin: 0 0 16px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+        @media (max-width: 768px) {
+            #appView.show { flex-direction: column; }
+            .sidebar { width: 100%; flex-direction: row; overflow-x: auto; height: auto; max-height: 120px; }
+            .sidebar-header, .sidebar-user, .sidebar-footer { display: none; }
+            .menu-item { padding: 0 15px; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; height: 48px; }
+            .menu-item.active { border-left: none; border-bottom: 3px solid white; }
+            .main-content { padding: 15px; }
+        }
     </style>
 </head>
 <body>
-    <div class="sidebar">
-        <div class="sidebar-header">YOIMOIMO 管理中心</div>
-        <div class="menu-item" onclick="switchTab('links', this)">🔗 H5 跳转链接</div>
-        <div class="menu-item" onclick="switchTab('mapping', this)">📊 数据映射</div>
-        
-        <!-- 邮件服务（二级菜单） -->
-        <div class="menu-item" onclick="toggleSubmenu(this)">✉️ 邮件服务 <span class="arrow">▶</span></div>
-        <div class="submenu" id="submenu-email">
-            <div class="submenu-item" onclick="switchTab('email-config', this)">邮箱配置</div>
-            <div class="submenu-item" onclick="switchTab('email-template', this)">邮件模板</div>
+    <!-- 登录 -->
+    <div id="loginView">
+        <div class="login-card">
+            <h1>YOIMOIMO 管理中心</h1>
+            <div class="sub">v2.7 · 请登录后继续</div>
+            <div class="form-group">
+                <label>账号</label>
+                <input type="text" id="loginUser" autocomplete="username" placeholder="用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="loginPass" autocomplete="current-password" placeholder="密码" onkeydown="if(event.key==='Enter')doLogin()">
+            </div>
+            <button type="button" onclick="doLogin()">登录</button>
+            <div id="loginError" class="login-error">账号或密码错误</div>
         </div>
     </div>
 
-    <div class="main-content">
-        <!-- 面板 1：链接配置 -->
-        <div id="panel-links" class="content-panel">
-            <h2>H5 页面跳转链接配置</h2>
-            <div class="form-group"><label>售后支持 (Support)</label><input type="text" id="support"></div>
-            <div class="form-group"><label>说明书与视频 (Manual)</label><input type="text" id="manual"></div>
-            <div class="form-group"><label>常见问题 (FAQ)</label><input type="text" id="faq"></div>
-            <div class="form-group"><label>电子食谱 (Recipes)</label><input type="text" id="recipes"></div>
-            <div class="form-group"><label>官网地址 (Official Website)</label><input type="text" id="official_website"></div>
-            <div class="form-group" style="background:#f8f9fa;padding:15px;border-radius:6px;border:1px solid #e2e8f0;">
-                <label style="margin-bottom: 0; cursor: pointer; display: flex; align-items: center;"><input type="checkbox" id="warrantyToggle" onchange="toggleWarrantyInput()" style="width:18px;height:18px;margin-right:10px; cursor: pointer;"> 启用「激活质保」Shopify 页面</label>
-                <div id="warrantyInputWrapper" style="display:none; margin-top:15px;"><input type="text" id="warranty" placeholder="请输入链接，如：https://yoimoimolife.com/pages/active-warranty"></div>
+    <!-- 主界面 -->
+    <div id="appView">
+        <div class="sidebar">
+            <div class="sidebar-header">YOIMOIMO 管理中心</div>
+            <div class="sidebar-user" id="sidebarUser">—</div>
+            <div class="sidebar-nav">
+                <div class="menu-item" data-menu="links" onclick="switchTab('links', this)">🔗 H5 跳转链接</div>
+                <div class="menu-item" data-menu="mapping" onclick="switchTab('mapping', this)">📊 数据映射</div>
+
+                <div class="menu-item" data-menu="warranty" id="menuWarrantyParent" onclick="toggleSubmenu(this)">🛠️ 维保信息配置 <span class="arrow">▶</span></div>
+                <div class="submenu" id="submenu-warranty" data-menu="warranty">
+                    <div class="submenu-item" onclick="switchTab('warranty-platform', this)">购买平台</div>
+                    <div class="submenu-item" onclick="switchTab('warranty-country', this)">国家</div>
+                    <div class="submenu-item" onclick="switchTab('warranty-model', this)">产品型号</div>
+                </div>
+
+                <div class="menu-item" data-menu="email" id="menuEmailParent" onclick="toggleSubmenu(this)">✉️ 邮件服务 <span class="arrow">▶</span></div>
+                <div class="submenu" id="submenu-email" data-menu="email">
+                    <div class="submenu-item" onclick="switchTab('email-config', this)">邮箱配置</div>
+                    <div class="submenu-item" onclick="switchTab('email-template', this)">邮件模板</div>
+                </div>
+
+                <div class="menu-item" data-menu="permissions" onclick="switchTab('permissions', this)">🔐 权限控制</div>
             </div>
-            <button onclick="saveLinks()">保存链接配置</button>
-            <div id="linkMsg" class="msg">✅ 链接保存成功！</div>
+            <div class="sidebar-footer">
+                <button type="button" onclick="doLogout()">退出登录</button>
+            </div>
         </div>
 
-        <!-- 面板 2：数据映射 -->
-        <div id="panel-mapping" class="content-panel">
-            <h2>Shopify 数据映射配置</h2>
-            <table id="mappingTable"><thead><tr><th>飞书列名</th><th>Shopify Key</th><th style="width: 80px;">操作</th></tr></thead><tbody></tbody></table>
-            <button onclick="addMappingRow()" class="btn-success">+ 添加一行</button>
-            <button onclick="saveMappings()">保存映射</button>
-            <div id="mapMsg" class="msg">✅ 映射保存成功！</div>
-        </div>
-
-        <!-- 面板 3：邮箱配置 -->
-        <div id="panel-email-config" class="content-panel">
-            <h2>邮箱配置 (SMTP)</h2>
-            <div style="display:flex; gap:15px; flex-wrap:wrap;">
-                <div class="form-group" style="flex:1; min-width:250px;"><label>SMTP 服务器 (Host)</label><input type="text" id="smtp_host" placeholder="smtp.qiye.aliyun.com"></div>
-                <div class="form-group" style="flex:1; min-width:250px;"><label>端口 (Port)</label><input type="text" id="smtp_port" placeholder="465"></div>
+        <div class="main-content">
+            <!-- H5 链接 -->
+            <div id="panel-links" class="content-panel">
+                <h2>H5 页面跳转链接配置</h2>
+                <div class="form-group"><label>售后支持 (Support)</label><input type="text" id="support"></div>
+                <div class="form-group"><label>说明书与视频 (Manual)</label><input type="text" id="manual"></div>
+                <div class="form-group"><label>常见问题 (FAQ)</label><input type="text" id="faq"></div>
+                <div class="form-group"><label>电子食谱 (Recipes)</label><input type="text" id="recipes"></div>
+                <div class="form-group"><label>官网地址 (Official Website)</label><input type="text" id="official_website"></div>
+                <div class="form-group" style="background:#f8f9fa;padding:15px;border-radius:6px;border:1px solid #e2e8f0;">
+                    <label style="margin-bottom:0;cursor:pointer;display:flex;align-items:center;"><input type="checkbox" id="warrantyToggle" onchange="toggleWarrantyInput()" style="width:18px;height:18px;margin-right:10px;cursor:pointer;"> 启用「激活质保」Shopify 页面</label>
+                    <div id="warrantyInputWrapper" style="display:none;margin-top:15px;"><input type="text" id="warranty" placeholder="请输入链接，如：https://yoimoimolife.com/pages/active-warranty"></div>
+                </div>
+                <button onclick="saveLinks()">保存链接配置</button>
+                <div id="linkMsg" class="msg">✅ 链接保存成功！</div>
             </div>
-            <div style="display:flex; gap:15px; flex-wrap:wrap;">
-                <div class="form-group" style="flex:1; min-width:250px;"><label>发件账号 (User)</label><input type="text" id="smtp_user"></div>
-                <div class="form-group" style="flex:1; min-width:250px;"><label>发件密码/授权码 (Pass)</label><input type="password" id="smtp_pass" placeholder="此处填三方客户端安全密码，不是登录密码"></div>
-            </div>
-            <div class="form-group"><label>测试收件箱</label><input type="text" id="test_email"></div>
-            <button onclick="saveMailConfig()" class="btn-success">保存 SMTP 配置</button>
-            <button onclick="testMail()" style="background:#17a2b8;">发送测试邮件</button>
-            <div id="mailMsg" class="msg"></div>
-        </div>
 
-        <!-- 面板 4：邮件模板 -->
-        <div id="panel-email-template" class="content-panel">
-            <h2>自动回信模板配置</h2>
-            <p style="font-size:13px; color:#666;">支持变量替换：<strong>{{name}}</strong>（用户名字）、<strong>{{orderId}}</strong>（订单号）。</p>
-            <div class="form-group"><label>邮件主题</label><input type="text" id="mail_subject"></div>
-            <div class="form-group"><label>邮件正文（支持换行）</label><textarea id="mail_body" rows="8"></textarea></div>
-            <button onclick="saveMailTemplate()">保存邮件模板</button>
-            <div id="tplMsg" class="msg">✅ 模板保存成功！</div>
+            <!-- 数据映射 -->
+            <div id="panel-mapping" class="content-panel">
+                <h2>Shopify 数据映射配置</h2>
+                <table id="mappingTable"><thead><tr><th>飞书列名</th><th>Shopify Key</th><th style="width:80px;">操作</th></tr></thead><tbody></tbody></table>
+                <button onclick="addMappingRow()" class="btn-success">+ 添加一行</button>
+                <button onclick="saveMappings()">保存映射</button>
+                <div id="mapMsg" class="msg">✅ 映射保存成功！</div>
+            </div>
+
+            <!-- 维保：购买平台 -->
+            <div id="panel-warranty-platform" class="content-panel">
+                <h2>维保信息配置 · 购买平台</h2>
+                <p style="font-size:13px;color:#666;margin-top:-8px;">显示内容 = 下拉可见文字；提交简写 = 写入飞书/接口的短码。</p>
+                <table id="table-Platform"><thead><tr><th>显示内容</th><th>提交简写</th><th style="width:80px;">操作</th></tr></thead><tbody></tbody></table>
+                <button onclick="addWarrantyRow('Platform')" class="btn-success">+ 添加一行</button>
+                <button onclick="saveWarrantyField('Platform')">保存</button>
+                <div id="msg-Platform" class="msg">✅ 保存成功！</div>
+            </div>
+
+            <!-- 维保：国家 -->
+            <div id="panel-warranty-country" class="content-panel">
+                <h2>维保信息配置 · 国家</h2>
+                <p style="font-size:13px;color:#666;margin-top:-8px;">显示内容 = 下拉可见文字；提交简写 = 写入飞书/接口的短码。</p>
+                <table id="table-Country"><thead><tr><th>显示内容</th><th>提交简写</th><th style="width:80px;">操作</th></tr></thead><tbody></tbody></table>
+                <button onclick="addWarrantyRow('Country')" class="btn-success">+ 添加一行</button>
+                <button onclick="saveWarrantyField('Country')">保存</button>
+                <div id="msg-Country" class="msg">✅ 保存成功！</div>
+            </div>
+
+            <!-- 维保：产品型号 -->
+            <div id="panel-warranty-model" class="content-panel">
+                <h2>维保信息配置 · 产品型号</h2>
+                <p style="font-size:13px;color:#666;margin-top:-8px;">显示内容 = 下拉可见文字；提交简写 = 写入飞书/接口的短码。</p>
+                <table id="table-Product-model"><thead><tr><th>显示内容</th><th>提交简写</th><th style="width:80px;">操作</th></tr></thead><tbody></tbody></table>
+                <button onclick="addWarrantyRow('Product model')" class="btn-success">+ 添加一行</button>
+                <button onclick="saveWarrantyField('Product model')">保存</button>
+                <div id="msg-Product-model" class="msg">✅ 保存成功！</div>
+            </div>
+
+            <!-- 邮箱配置 -->
+            <div id="panel-email-config" class="content-panel">
+                <h2>邮箱配置 (SMTP)</h2>
+                <div style="display:flex;gap:15px;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;min-width:250px;"><label>SMTP 服务器 (Host)</label><input type="text" id="smtp_host" placeholder="smtp.qiye.aliyun.com"></div>
+                    <div class="form-group" style="flex:1;min-width:250px;"><label>端口 (Port)</label><input type="text" id="smtp_port" placeholder="465"></div>
+                </div>
+                <div style="display:flex;gap:15px;flex-wrap:wrap;">
+                    <div class="form-group" style="flex:1;min-width:250px;"><label>发件账号 (User)</label><input type="text" id="smtp_user"></div>
+                    <div class="form-group" style="flex:1;min-width:250px;"><label>发件密码/授权码 (Pass)</label><input type="password" id="smtp_pass" placeholder="此处填三方客户端安全密码，不是登录密码"></div>
+                </div>
+                <div class="form-group"><label>测试收件箱</label><input type="text" id="test_email"></div>
+                <button onclick="saveMailConfig()" class="btn-success">保存 SMTP 配置</button>
+                <button onclick="testMail()" style="background:#17a2b8;">发送测试邮件</button>
+                <div id="mailMsg" class="msg"></div>
+            </div>
+
+            <!-- 邮件模板 -->
+            <div id="panel-email-template" class="content-panel">
+                <h2>自动回信模板配置</h2>
+                <p style="font-size:13px;color:#666;">支持变量替换：<strong>{{name}}</strong>（用户名字）、<strong>{{orderId}}</strong>（订单号）。</p>
+                <div class="form-group"><label>邮件主题</label><input type="text" id="mail_subject"></div>
+                <div class="form-group"><label>邮件正文（支持换行）</label><textarea id="mail_body" rows="8"></textarea></div>
+                <button onclick="saveMailTemplate()">保存邮件模板</button>
+                <div id="tplMsg" class="msg">✅ 模板保存成功！</div>
+            </div>
+
+            <!-- 权限控制 -->
+            <div id="panel-permissions" class="content-panel">
+                <h2>权限控制</h2>
+                <p style="font-size:13px;color:#666;margin-top:-8px;">仅超级账号可管理。勾选一级菜单后，该账号登录才能看到对应一级及二级菜单。</p>
+                <button onclick="openUserModal()" class="btn-success" style="margin-bottom:14px;">+ 新增管理人员</button>
+                <table id="usersTable">
+                    <thead>
+                        <tr>
+                            <th style="width:100px;">账号</th>
+                            <th style="width:70px;">角色</th>
+                            <th>一级菜单权限</th>
+                            <th style="width:160px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div id="permMsg" class="msg"></div>
+            </div>
         </div>
     </div>
 
-    <script>
-        const password = prompt("请输入管理密码:");
-        if (password !== "admin123") { document.body.innerHTML = "<h2 style='text-align:center;margin-top:50px;'>密码错误</h2>"; throw new Error("Unauthorized"); }
+    <!-- 用户弹窗 -->
+    <div class="modal-bg" id="userModal">
+        <div class="modal">
+            <h3 id="userModalTitle">新增管理人员</h3>
+            <input type="hidden" id="editUserId">
+            <div class="form-group">
+                <label>账号</label>
+                <input type="text" id="editUsername" placeholder="用户名">
+            </div>
+            <div class="form-group">
+                <label id="editPassLabel">密码</label>
+                <input type="password" id="editPassword" placeholder="密码">
+            </div>
+            <div class="form-group" id="editMenusGroup">
+                <label>一级菜单权限</label>
+                <div class="perm-checks" id="editMenusChecks">
+                    <label><input type="checkbox" value="links"> H5 跳转链接</label>
+                    <label><input type="checkbox" value="mapping"> 数据映射</label>
+                    <label><input type="checkbox" value="warranty"> 维保信息配置</label>
+                    <label><input type="checkbox" value="email"> 邮件服务</label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" onclick="closeUserModal()">取消</button>
+                <button type="button" onclick="saveUserModal()">保存</button>
+            </div>
+        </div>
+    </div>
 
-        // 菜单切换
-        function switchTab(tabId, element) {
-            document.querySelectorAll('.content-panel').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.submenu-item').forEach(el => el.classList.remove('active'));
-            
-            document.getElementById('panel-' + tabId).classList.add('active');
-            if (element) {
-                if (element.classList.contains('submenu-item')) {
-                    element.classList.add('active');
-                    // 展开父级菜单并高亮
-                    const submenu = element.parentElement;
-                    submenu.classList.add('open');
-                    const parentMenu = submenu.previousElementSibling;
-                    parentMenu.classList.add('active');
-                    parentMenu.querySelector('.arrow').classList.add('rotate');
-                } else {
-                    element.classList.add('active');
-                }
-            }
+<script>
+(function () {
+    const TOKEN_KEY = 'yoimoimo_admin_token';
+    const ALL_MENUS = ['links', 'mapping', 'warranty', 'email', 'permissions'];
+    const GRANTABLE = [
+        { key: 'links', label: 'H5 跳转链接' },
+        { key: 'mapping', label: '数据映射' },
+        { key: 'warranty', label: '维保信息配置' },
+        { key: 'email', label: '邮件服务' }
+    ];
+    const FIELD_KEYS = ['Platform', 'Country', 'Product model'];
+    const FIELD_PANEL = {
+        'Platform': 'warranty-platform',
+        'Country': 'warranty-country',
+        'Product model': 'warranty-model'
+    };
+
+    let token = localStorage.getItem(TOKEN_KEY) || '';
+    let currentUser = null; // { username, role, menus }
+    let warrantyData = { 'Platform': [], 'Country': [], 'Product model': [] };
+    let currentMappings = [];
+    let adminUsers = [];
+
+    function apiHeaders(json) {
+        const h = {};
+        if (json) h['Content-Type'] = 'application/json';
+        if (token) h['Authorization'] = 'Bearer ' + token;
+        return h;
+    }
+
+    async function api(url, opts) {
+        opts = opts || {};
+        const res = await fetch(url, Object.assign({}, opts, {
+            headers: Object.assign(apiHeaders(!!opts.body), opts.headers || {})
+        }));
+        if (res.status === 401) {
+            doLogout(true);
+            throw new Error('未登录或已过期');
         }
+        return res;
+    }
 
-        // 二级菜单展开/折叠
-        function toggleSubmenu(element) {
-            const submenu = element.nextElementSibling;
-            const arrow = element.querySelector('.arrow');
-            if (submenu.classList.contains('open')) {
-                submenu.classList.remove('open');
-                arrow.classList.remove('rotate');
-            } else {
-                submenu.classList.add('open');
-                arrow.classList.add('rotate');
-                // 默认打开第一个子菜单
-                if (!submenu.querySelector('.submenu-item.active')) {
-                    submenu.querySelector('.submenu-item').click();
-                }
-            }
+    // —— 登录 / 会话 ——
+    window.doLogin = async function () {
+        const username = document.getElementById('loginUser').value.trim();
+        const password = document.getElementById('loginPass').value;
+        const errEl = document.getElementById('loginError');
+        errEl.style.display = 'none';
+        if (!username || !password) {
+            errEl.textContent = '请输入账号和密码';
+            errEl.style.display = 'block';
+            return;
         }
-
-        // 默认加载第一个面板
-        switchTab('links', document.querySelector('.menu-item'));
-
-        // 1. 链接管理
-        function toggleWarrantyInput() { document.getElementById('warrantyInputWrapper').style.display = document.getElementById('warrantyToggle').checked ? 'block' : 'none'; if(document.getElementById('warrantyToggle').checked) document.getElementById('warranty').focus(); }
-        fetch('/api/get-links').then(r => r.json()).then(data => { for (let key in data) { if (document.getElementById(key)) document.getElementById(key).value = data[key] || ''; } if (data.warranty && data.warranty.trim() !== '') { document.getElementById('warrantyToggle').checked = true; toggleWarrantyInput(); } });
-        function saveLinks() { const isW = document.getElementById('warrantyToggle').checked; const payload = { warranty: isW ? document.getElementById('warranty').value : '', support: document.getElementById('support').value, manual: document.getElementById('manual').value, faq: document.getElementById('faq').value, recipes: document.getElementById('recipes').value, official_website: document.getElementById('official_website').value }; fetch('/api/save-links', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(() => { document.getElementById('linkMsg').style.display = 'block'; setTimeout(() => document.getElementById('linkMsg').style.display = 'none', 3000); }); }
-
-        // 2. 映射管理
-        let currentMappings = [];
-        fetch('/api/get-mappings').then(r => r.json()).then(data => { currentMappings = data; renderMappings(); });
-        function renderMappings() { const tbody = document.querySelector('#mappingTable tbody'); tbody.innerHTML = ''; currentMappings.forEach((m, index) => { tbody.innerHTML += `<tr><td><input type="text" value="${m.feishu_field || ''}" onchange="updateMap(${index}, 'feishu_field', this.value)"></td><td><input type="text" value="${m.shopify_key || ''}" onchange="updateMap(${index}, 'shopify_key', this.value)"></td><td><button class="btn-danger" onclick="removeMappingRow(${index})">删除</button></td></tr>`; }); }
-        function addMappingRow() { currentMappings.push({ feishu_field: '', shopify_key: '' }); renderMappings(); }
-        function removeMappingRow(index) { currentMappings.splice(index, 1); renderMappings(); }
-        function updateMap(index, key, value) { currentMappings[index][key] = value; }
-        function saveMappings() { const valid = currentMappings.filter(m => m.feishu_field.trim() !== '' || m.shopify_key.trim() !== ''); fetch('/api/save-mappings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(valid) }).then(() => { document.getElementById('mapMsg').style.display = 'block'; setTimeout(() => document.getElementById('mapMsg').style.display = 'none', 3000); fetch('/api/get-mappings').then(r => r.json()).then(data => { currentMappings = data; renderMappings(); }); }); }
-
-        // 3. 邮箱配置
-        fetch('/api/get-mail-config').then(r => r.json()).then(data => { for (let key in data) { if (document.getElementById(key)) document.getElementById(key).value = data[key] || ''; } });
-        function saveMailConfig() { const payload = { smtp_host: document.getElementById('smtp_host').value, smtp_port: document.getElementById('smtp_port').value, smtp_user: document.getElementById('smtp_user').value, smtp_pass: document.getElementById('smtp_pass').value }; fetch('/api/save-mail-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(() => { document.getElementById('mailMsg').style.color = 'green'; document.getElementById('mailMsg').innerText = '✅ SMTP 配置已保存！'; document.getElementById('mailMsg').style.display = 'block'; }); }
-        function testMail() { const t = document.getElementById('test_email').value; if(!t) return alert("请输入测试收件箱"); document.getElementById('mailMsg').style.color = 'blue'; document.getElementById('mailMsg').innerText = '发送中...'; document.getElementById('mailMsg').style.display = 'block'; fetch('/api/test-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ testEmail: t }) }).then(res => res.json()).then(data => { if (data.success) { document.getElementById('mailMsg').style.color = 'green'; document.getElementById('mailMsg').innerText = '✅ 测试邮件发送成功，请查收！'; } else { document.getElementById('mailMsg').style.color = 'red'; document.getElementById('mailMsg').innerText = '❌ 失败：' + data.error; } }).catch(() => { document.getElementById('mailMsg').style.color = 'red'; document.getElementById('mailMsg').innerText = '❌ 网络请求失败'; }); }
-
-        // 4. 邮件模板
-        fetch('/api/get-mail-template').then(r => r.json()).then(data => { if(data) { document.getElementById('mail_subject').value = data.subject || ''; document.getElementById('mail_body').value = data.body || ''; } });
-        function saveMailTemplate() {
-            const payload = { subject: document.getElementById('mail_subject').value, body: document.getElementById('mail_body').value };
-            fetch('/api/save-mail-template', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(() => {
-                document.getElementById('tplMsg').style.display = 'block'; setTimeout(() => document.getElementById('tplMsg').style.display = 'none', 3000);
+        try {
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
             });
+            const data = await res.json();
+            if (!data.ok) {
+                errEl.textContent = data.error || '账号或密码错误';
+                errEl.style.display = 'block';
+                return;
+            }
+            token = data.token;
+            localStorage.setItem(TOKEN_KEY, token);
+            currentUser = { username: data.username, role: data.role, menus: data.menus || [] };
+            showApp();
+        } catch (e) {
+            errEl.textContent = '登录失败：网络错误';
+            errEl.style.display = 'block';
         }
-    </script>
+    };
+
+    window.doLogout = function (silent) {
+        const t = token;
+        token = '';
+        currentUser = null;
+        localStorage.removeItem(TOKEN_KEY);
+        if (t) {
+            fetch('/api/admin/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(function () {});
+        }
+        document.getElementById('appView').classList.remove('show');
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('loginPass').value = '';
+        if (!silent) document.getElementById('loginError').style.display = 'none';
+    };
+
+    async function tryRestoreSession() {
+        if (!token) return false;
+        try {
+            const res = await fetch('/api/admin/me', { headers: apiHeaders() });
+            if (!res.ok) { localStorage.removeItem(TOKEN_KEY); token = ''; return false; }
+            const data = await res.json();
+            if (!data.ok) { localStorage.removeItem(TOKEN_KEY); token = ''; return false; }
+            currentUser = { username: data.username, role: data.role, menus: data.menus || [] };
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function hasMenu(key) {
+        if (!currentUser) return false;
+        if (currentUser.role === 'super') return true;
+        return (currentUser.menus || []).indexOf(key) >= 0;
+    }
+
+    function applyMenuVisibility() {
+        document.querySelectorAll('[data-menu]').forEach(function (el) {
+            const key = el.getAttribute('data-menu');
+            if (key === 'permissions') {
+                el.classList.toggle('hidden-menu', currentUser.role !== 'super');
+            } else {
+                el.classList.toggle('hidden-menu', !hasMenu(key));
+            }
+        });
+    }
+
+    function firstVisibleTab() {
+        const order = [
+            { menu: 'links', tab: 'links', elSel: '.menu-item[data-menu="links"]' },
+            { menu: 'mapping', tab: 'mapping', elSel: '.menu-item[data-menu="mapping"]' },
+            { menu: 'warranty', tab: 'warranty-platform', elSel: '#submenu-warranty .submenu-item' },
+            { menu: 'email', tab: 'email-config', elSel: '#submenu-email .submenu-item' },
+            { menu: 'permissions', tab: 'permissions', elSel: '.menu-item[data-menu="permissions"]' }
+        ];
+        for (let i = 0; i < order.length; i++) {
+            const o = order[i];
+            if (o.menu === 'permissions') {
+                if (currentUser.role === 'super') return o;
+            } else if (hasMenu(o.menu)) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    function showApp() {
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.add('show');
+        document.getElementById('sidebarUser').textContent =
+            currentUser.username + (currentUser.role === 'super' ? ' · 超级管理员' : ' · 管理人员');
+        applyMenuVisibility();
+        loadAllData();
+        const first = firstVisibleTab();
+        if (first) {
+            const el = document.querySelector(first.elSel);
+            if (first.menu === 'warranty' || first.menu === 'email') {
+                const parent = document.querySelector('.menu-item[data-menu="' + first.menu + '"]');
+                if (parent) {
+                    const sub = parent.nextElementSibling;
+                    if (sub) { sub.classList.add('open'); parent.querySelector('.arrow').classList.add('rotate'); }
+                }
+            }
+            switchTab(first.tab, el);
+        }
+    }
+
+    // —— 菜单 ——
+    window.switchTab = function (tabId, element) {
+        document.querySelectorAll('.content-panel').forEach(function (el) { el.classList.remove('active'); });
+        document.querySelectorAll('.menu-item').forEach(function (el) { el.classList.remove('active'); });
+        document.querySelectorAll('.submenu-item').forEach(function (el) { el.classList.remove('active'); });
+        const panel = document.getElementById('panel-' + tabId);
+        if (panel) panel.classList.add('active');
+        if (element) {
+            if (element.classList.contains('submenu-item')) {
+                element.classList.add('active');
+                const submenu = element.parentElement;
+                submenu.classList.add('open');
+                const parentMenu = submenu.previousElementSibling;
+                parentMenu.classList.add('active');
+                const arrow = parentMenu.querySelector('.arrow');
+                if (arrow) arrow.classList.add('rotate');
+            } else {
+                element.classList.add('active');
+            }
+        }
+        if (tabId === 'permissions') loadUsers();
+    };
+
+    window.toggleSubmenu = function (element) {
+        const submenu = element.nextElementSibling;
+        const arrow = element.querySelector('.arrow');
+        if (submenu.classList.contains('open')) {
+            submenu.classList.remove('open');
+            arrow.classList.remove('rotate');
+        } else {
+            submenu.classList.add('open');
+            arrow.classList.add('rotate');
+            if (!submenu.querySelector('.submenu-item.active')) {
+                const first = submenu.querySelector('.submenu-item');
+                if (first) first.click();
+            }
+        }
+    };
+
+    // —— 数据加载 ——
+    function loadAllData() {
+        if (hasMenu('links')) loadLinks();
+        if (hasMenu('mapping')) loadMappings();
+        if (hasMenu('warranty')) {
+            FIELD_KEYS.forEach(function (fk) { loadWarrantyField(fk); });
+        }
+        if (hasMenu('email')) {
+            loadMailConfig();
+            loadMailTemplate();
+        }
+    }
+
+    function toggleWarrantyInput() {
+        document.getElementById('warrantyInputWrapper').style.display =
+            document.getElementById('warrantyToggle').checked ? 'block' : 'none';
+        if (document.getElementById('warrantyToggle').checked) document.getElementById('warranty').focus();
+    }
+    window.toggleWarrantyInput = toggleWarrantyInput;
+
+    function loadLinks() {
+        api('/api/get-links').then(function (r) { return r.json(); }).then(function (data) {
+            for (var key in data) {
+                if (document.getElementById(key)) document.getElementById(key).value = data[key] || '';
+            }
+            if (data.warranty && data.warranty.trim() !== '') {
+                document.getElementById('warrantyToggle').checked = true;
+                toggleWarrantyInput();
+            }
+        }).catch(function () {});
+    }
+
+    window.saveLinks = function () {
+        const isW = document.getElementById('warrantyToggle').checked;
+        const payload = {
+            warranty: isW ? document.getElementById('warranty').value : '',
+            support: document.getElementById('support').value,
+            manual: document.getElementById('manual').value,
+            faq: document.getElementById('faq').value,
+            recipes: document.getElementById('recipes').value,
+            official_website: document.getElementById('official_website').value
+        };
+        api('/api/save-links', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+            document.getElementById('linkMsg').style.display = 'block';
+            setTimeout(function () { document.getElementById('linkMsg').style.display = 'none'; }, 3000);
+        });
+    };
+
+    function loadMappings() {
+        api('/api/get-mappings').then(function (r) { return r.json(); }).then(function (data) {
+            currentMappings = data || [];
+            renderMappings();
+        }).catch(function () {});
+    }
+
+    function renderMappings() {
+        const tbody = document.querySelector('#mappingTable tbody');
+        tbody.innerHTML = '';
+        currentMappings.forEach(function (m, index) {
+            tbody.innerHTML += '<tr><td><input type="text" value="' + escAttr(m.feishu_field || '') + '" onchange="updateMap(' + index + ', \'feishu_field\', this.value)"></td><td><input type="text" value="' + escAttr(m.shopify_key || '') + '" onchange="updateMap(' + index + ', \'shopify_key\', this.value)"></td><td><button class="btn-danger" onclick="removeMappingRow(' + index + ')">删除</button></td></tr>';
+        });
+    }
+    window.addMappingRow = function () { currentMappings.push({ feishu_field: '', shopify_key: '' }); renderMappings(); };
+    window.removeMappingRow = function (index) { currentMappings.splice(index, 1); renderMappings(); };
+    window.updateMap = function (index, key, value) { currentMappings[index][key] = value; };
+    window.saveMappings = function () {
+        const valid = currentMappings.filter(function (m) {
+            return (m.feishu_field || '').trim() !== '' || (m.shopify_key || '').trim() !== '';
+        });
+        api('/api/save-mappings', { method: 'POST', body: JSON.stringify(valid) }).then(function () {
+            document.getElementById('mapMsg').style.display = 'block';
+            setTimeout(function () { document.getElementById('mapMsg').style.display = 'none'; }, 3000);
+            loadMappings();
+        });
+    };
+
+    function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    function safeFieldDom(fieldKey) {
+        return String(fieldKey).replace(/\s+/g, '-');
+    }
+    function tableId(fieldKey) {
+        return 'table-' + safeFieldDom(fieldKey);
+    }
+    function msgId(fieldKey) {
+        return 'msg-' + safeFieldDom(fieldKey);
+    }
+
+    function loadWarrantyField(fieldKey) {
+        api('/api/get-form-options?field_key=' + encodeURIComponent(fieldKey))
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                warrantyData[fieldKey] = Array.isArray(data) ? data.map(function (r) {
+                    return { label: r.label || '', value: r.value || '' };
+                }) : [];
+                renderWarrantyField(fieldKey);
+            }).catch(function () {
+                warrantyData[fieldKey] = [];
+                renderWarrantyField(fieldKey);
+            });
+    }
+
+    function renderWarrantyField(fieldKey) {
+        const table = document.getElementById(tableId(fieldKey));
+        if (!table) return;
+        const tbody = table.querySelector('tbody');
+        tbody.innerHTML = '';
+        const rows = warrantyData[fieldKey] || [];
+        rows.forEach(function (m, index) {
+            tbody.innerHTML += '<tr><td><input type="text" value="' + escAttr(m.label) + '" onchange="updateWarrantyRow(\'' + fieldKey.replace(/'/g, "\\'") + '\',' + index + ',\'label\',this.value)"></td><td><input type="text" value="' + escAttr(m.value) + '" onchange="updateWarrantyRow(\'' + fieldKey.replace(/'/g, "\\'") + '\',' + index + ',\'value\',this.value)"></td><td><button class="btn-danger" onclick="removeWarrantyRow(\'' + fieldKey.replace(/'/g, "\\'") + '\',' + index + ')">删除</button></td></tr>';
+        });
+    }
+
+    window.addWarrantyRow = function (fieldKey) {
+        if (!warrantyData[fieldKey]) warrantyData[fieldKey] = [];
+        warrantyData[fieldKey].push({ label: '', value: '' });
+        renderWarrantyField(fieldKey);
+    };
+    window.removeWarrantyRow = function (fieldKey, index) {
+        warrantyData[fieldKey].splice(index, 1);
+        renderWarrantyField(fieldKey);
+    };
+    window.updateWarrantyRow = function (fieldKey, index, key, value) {
+        warrantyData[fieldKey][index][key] = value;
+    };
+    window.saveWarrantyField = function (fieldKey) {
+        const rows = (warrantyData[fieldKey] || []).filter(function (m) {
+            return (m.label || '').trim() !== '' || (m.value || '').trim() !== '';
+        });
+        api('/api/save-form-options', {
+            method: 'POST',
+            body: JSON.stringify({ field_key: fieldKey, rows: rows })
+        }).then(function (r) { return r.json(); }).then(function () {
+            const el = document.getElementById(msgId(fieldKey));
+            if (el) {
+                el.style.display = 'block';
+                setTimeout(function () { el.style.display = 'none'; }, 3000);
+            }
+            loadWarrantyField(fieldKey);
+        }).catch(function (err) {
+            alert('保存失败：' + err);
+        });
+    };
+
+    function loadMailConfig() {
+        api('/api/get-mail-config').then(function (r) { return r.json(); }).then(function (data) {
+            for (var key in data) {
+                if (document.getElementById(key)) document.getElementById(key).value = data[key] || '';
+            }
+        }).catch(function () {});
+    }
+    window.saveMailConfig = function () {
+        const payload = {
+            smtp_host: document.getElementById('smtp_host').value,
+            smtp_port: document.getElementById('smtp_port').value,
+            smtp_user: document.getElementById('smtp_user').value,
+            smtp_pass: document.getElementById('smtp_pass').value
+        };
+        api('/api/save-mail-config', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+            const el = document.getElementById('mailMsg');
+            el.style.color = 'green';
+            el.innerText = '✅ SMTP 配置已保存！';
+            el.style.display = 'block';
+        });
+    };
+    window.testMail = function () {
+        const t = document.getElementById('test_email').value;
+        if (!t) return alert('请输入测试收件箱');
+        const el = document.getElementById('mailMsg');
+        el.style.color = 'blue';
+        el.innerText = '发送中...';
+        el.style.display = 'block';
+        api('/api/test-email', { method: 'POST', body: JSON.stringify({ testEmail: t }) })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                if (data.success) {
+                    el.style.color = 'green';
+                    el.innerText = '✅ 测试邮件发送成功，请查收！';
+                } else {
+                    el.style.color = 'red';
+                    el.innerText = '❌ 失败：' + data.error;
+                }
+            }).catch(function () {
+                el.style.color = 'red';
+                el.innerText = '❌ 网络请求失败';
+            });
+    };
+
+    function loadMailTemplate() {
+        api('/api/get-mail-template').then(function (r) { return r.json(); }).then(function (data) {
+            if (data) {
+                document.getElementById('mail_subject').value = data.subject || '';
+                document.getElementById('mail_body').value = data.body || '';
+            }
+        }).catch(function () {});
+    }
+    window.saveMailTemplate = function () {
+        const payload = {
+            subject: document.getElementById('mail_subject').value,
+            body: document.getElementById('mail_body').value
+        };
+        api('/api/save-mail-template', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+            document.getElementById('tplMsg').style.display = 'block';
+            setTimeout(function () { document.getElementById('tplMsg').style.display = 'none'; }, 3000);
+        });
+    };
+
+    // —— 权限 ——
+    function loadUsers() {
+        if (currentUser.role !== 'super') return;
+        api('/api/admin/users').then(function (r) { return r.json(); }).then(function (data) {
+            adminUsers = data.users || [];
+            renderUsers();
+        }).catch(function (e) {
+            alert('加载用户失败：' + e.message);
+        });
+    }
+
+    function menuLabels(menus) {
+        if (!menus || !menus.length) return '<span style="color:#94a3b8;">（无）</span>';
+        return menus.map(function (k) {
+            const g = GRANTABLE.find(function (x) { return x.key === k; });
+            return g ? g.label : k;
+        }).join('、');
+    }
+
+    function renderUsers() {
+        const tbody = document.querySelector('#usersTable tbody');
+        tbody.innerHTML = '';
+        adminUsers.forEach(function (u) {
+            const isSuper = u.role === 'super' || u.username === 'color';
+            const menus = typeof u.menus === 'string' ? (function () { try { return JSON.parse(u.menus); } catch (e) { return []; } })() : (u.menus || []);
+            let actions = '';
+            if (isSuper) {
+                actions = '<span style="color:#94a3b8;font-size:12px;">固定超级账号</span>';
+            } else {
+                actions =
+                    '<button class="btn-secondary" style="padding:6px 10px;font-size:12px;margin-right:4px;" onclick="openUserModal(' + u.id + ')">编辑</button>' +
+                    '<button class="btn-danger" onclick="deleteUser(' + u.id + ')">删除</button>';
+            }
+            tbody.innerHTML += '<tr><td>' + escAttr(u.username) + '</td><td>' + (isSuper ? '超级' : '人员') + '</td><td>' + (isSuper ? '全部' : menuLabels(menus)) + '</td><td>' + actions + '</td></tr>';
+        });
+    }
+
+    window.openUserModal = function (id) {
+        document.getElementById('userModal').classList.add('open');
+        const title = document.getElementById('userModalTitle');
+        const uid = document.getElementById('editUserId');
+        const uname = document.getElementById('editUsername');
+        const pass = document.getElementById('editPassword');
+        const passLabel = document.getElementById('editPassLabel');
+        const checks = document.querySelectorAll('#editMenusChecks input');
+        if (id) {
+            const u = adminUsers.find(function (x) { return x.id === id; });
+            if (!u) return;
+            title.textContent = '编辑管理人员';
+            uid.value = String(u.id);
+            uname.value = u.username;
+            uname.disabled = true;
+            pass.value = '';
+            passLabel.textContent = '新密码（留空则不改）';
+            const menus = typeof u.menus === 'string' ? (function () { try { return JSON.parse(u.menus); } catch (e) { return []; } })() : (u.menus || []);
+            checks.forEach(function (c) { c.checked = menus.indexOf(c.value) >= 0; });
+        } else {
+            title.textContent = '新增管理人员';
+            uid.value = '';
+            uname.value = '';
+            uname.disabled = false;
+            pass.value = '';
+            passLabel.textContent = '密码';
+            checks.forEach(function (c) { c.checked = false; });
+        }
+    };
+
+    window.closeUserModal = function () {
+        document.getElementById('userModal').classList.remove('open');
+    };
+
+    window.saveUserModal = async function () {
+        const id = document.getElementById('editUserId').value;
+        const username = document.getElementById('editUsername').value.trim();
+        const password = document.getElementById('editPassword').value;
+        const menus = [];
+        document.querySelectorAll('#editMenusChecks input:checked').forEach(function (c) {
+            menus.push(c.value);
+        });
+        try {
+            if (!id) {
+                if (!username || !password) return alert('请填写账号和密码');
+                const res = await api('/api/admin/users', {
+                    method: 'POST',
+                    body: JSON.stringify({ username, password, menus })
+                });
+                const data = await res.json();
+                if (!data.ok) return alert(data.error || '创建失败');
+            } else {
+                const body = { menus };
+                if (password) body.password = password;
+                const res = await api('/api/admin/users/' + id, {
+                    method: 'PUT',
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!data.ok) return alert(data.error || '更新失败');
+            }
+            closeUserModal();
+            const el = document.getElementById('permMsg');
+            el.style.color = 'green';
+            el.innerText = '✅ 已保存';
+            el.style.display = 'block';
+            setTimeout(function () { el.style.display = 'none'; }, 2500);
+            loadUsers();
+        } catch (e) {
+            alert('保存失败：' + e.message);
+        }
+    };
+
+    window.deleteUser = async function (id) {
+        if (!confirm('确认删除该账号？')) return;
+        try {
+            const res = await api('/api/admin/users/' + id, { method: 'DELETE' });
+            const data = await res.json();
+            if (!data.ok) return alert(data.error || '删除失败');
+            loadUsers();
+        } catch (e) {
+            alert('删除失败：' + e.message);
+        }
+    };
+
+    // boot
+    tryRestoreSession().then(function (ok) {
+        if (ok) showApp();
+    });
+})();
+</script>
 </body>
 </html>
