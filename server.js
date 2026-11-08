@@ -57,8 +57,9 @@ const countryMap = { 'United States': 'US', 'Germany': 'DE', 'United Kingdom': '
 
 // --- 1. H5 质保提交 ---
 app.post('/api/submit-warranty', (req, res) => {
-  const { orderId, platform, country, product_model, name, fullName, email, phone } = req.body;
-  const finalName = name || fullName || '';
+  const { platform, country, product_model, email, phone } = req.body;
+  const orderId = req.body.order_id || req.body.orderId;
+  const finalName = req.body.name || req.body.fullName || '';
 
   const stmt = db.prepare(`INSERT INTO warranty_records (order_id, platform, country, product_model, name, email, phone) VALUES (?, ?, ?, ?, ?, ?, ?)`);
   stmt.run([orderId, platform, country, product_model, finalName, email, phone], function(err) {
@@ -114,6 +115,7 @@ app.post('/api/shopify-form', async (req, res) => {
   try {
     const isFormPost = req.is('application/x-www-form-urlencoded');
     const formType = req.body.formType || 'warranty';
+    const isContact = formType === 'contact';
     const pageUrl = req.body.pageUrl || '';
     let data;
 
@@ -129,6 +131,7 @@ app.post('/api/shopify-form', async (req, res) => {
       const email = req.body.email || '';
       const finalName = req.body.first_name || req.body.name || req.body.fullName || '';
       const phone = req.body.phone || '';
+      const message = req.body.message || req.body.comment || '';
       data = {
         "custom.platform": platformMap[platform] || platform,
         "country": countryMap[country] || country,
@@ -137,9 +140,11 @@ app.post('/api/shopify-form', async (req, res) => {
         "name": finalName,
         "first_name": finalName,
         "phone_number": phone,
-        "product_model": product_model
+        "product_model": product_model,
+        "message": message
       };
     }
+    data.__formType = formType;
 
     db.run(`INSERT INTO records (form_type, page_url, raw_data) VALUES (?, ?, ?)`, [formType, pageUrl, JSON.stringify(data)]);
 
@@ -154,8 +159,8 @@ app.post('/api/shopify-form', async (req, res) => {
       if (lowerKey.includes('ordernumber')) orderId = data[key];
     }
 
-    // 🔥 触发自动发信逻辑
-    if (email) {
+    // 🔥 触发自动发信逻辑（Contact 表单不发质保激活邮件）
+    if (email && !isContact) {
       db.all("SELECT config_key, config_value FROM mail_configs", [], (err, configRows) => {
         if (!err && configRows.length > 0) {
           const config = {}; configRows.forEach(r => config[r.config_key] = r.config_value);
@@ -182,11 +187,15 @@ app.post('/api/shopify-form', async (req, res) => {
       }
       const mappedData = {};
       rules.forEach(rule => {
-        if (rule.feishu_field === '来源') { mappedData[rule.feishu_field] = 'Shopify'; }
+        if (rule.feishu_field === '来源') { mappedData[rule.feishu_field] = isContact ? 'Contact' : 'Shopify'; }
         else { mappedData[rule.feishu_field] = deepFind(data, rule.shopify_key) || ""; }
       });
+      if (isContact && (data.message || '')) { mappedData['留言'] = data.message; }
+      console.log('推送飞书的数据:', mappedData);
       if (process.env.FEISHU_WEBHOOK_URL) { axios.post(process.env.FEISHU_WEBHOOK_URL, mappedData).catch(e => console.error(e.message)); }
-      // 普通表单提交：存完、推完飞书后带用户回质保页面显示成功状态；JSON 调用保持返回 JSON
+      // Contact：永远返回 JSON（前端 fetch 后再走 Shopify 原生 contact）
+      if (isContact) return res.status(200).json({ success: true, formType: 'contact' });
+      // 质保普通表单提交：存完、推完飞书后带用户回质保页面显示成功状态；JSON 调用保持返回 JSON
       if (isFormPost) return res.redirect(302, 'https://yoimoimolife.com/pages/active-warranty?submitted=1');
       res.status(200).json({ success: true });
     });
@@ -194,8 +203,8 @@ app.post('/api/shopify-form', async (req, res) => {
 });
 
 // 新增：读取/保存邮件模板
-app.get('/api/get-mail-template', (req, res) => { db.get("SELECT subject, body FROM mail_templates WHERE template_key = 'warranty_success'", [], (err, row) => { if (err) return res.status(500).json({ error: err.message }); res.json(row || {}); }); });
-app.post('/api/save-mail-template', (req, res) => { const { subject, body } = req.body; db.run("UPDATE mail_templates SET subject = ?, body = ? WHERE template_key = 'warranty_success'", [subject, body], (err) => { if (err) return res.status(500).json({ error: err.message }); res.json({ success: true }); }); });
+app.get('/api/get-mail-template', (req, res) => { let key = String((req.query && req.query.key) || 'warranty_success').trim() || 'warranty_success'; if (key === 'warranty') key = 'warranty_success'; if (key === 'contact_ticket') key = 'contact'; db.get("SELECT subject, body FROM mail_templates WHERE template_key = ?", [key], (err, row) => { if (err) return res.status(500).json({ error: err.message }); res.json(Object.assign({ template_key: key }, row || {})); }); });
+app.post('/api/save-mail-template', (req, res) => { let key = String((req.body && req.body.key) || (req.query && req.query.key) || 'warranty_success').trim() || 'warranty_success'; if (key === 'warranty') key = 'warranty_success'; if (key === 'contact_ticket') key = 'contact'; const subject = (req.body && req.body.subject) || ''; const body = (req.body && req.body.body) || ''; db.run("INSERT INTO mail_templates (template_key, subject, body) VALUES (?, ?, ?) ON CONFLICT(template_key) DO UPDATE SET subject = excluded.subject, body = excluded.body", [key, subject, body], (err) => { if (err) return res.status(500).json({ error: err.message }); res.json({ success: true, key: key }); }); });
 
 // 其他接口...
 app.get('/api/get-mail-config', (req, res) => { db.all("SELECT config_key, config_value FROM mail_configs", [], (err, rows) => { if (err) return res.status(500).json({ error: err.message }); const result = {}; rows.forEach(r => result[r.config_key] = r.config_value); res.json(result); }); });
@@ -597,4 +606,13 @@ app.post('/api/save-form-options', (req, res) => {
 });
 // === AUTH + FORM OPTIONS (v2.7) END ===
 
-app.listen(PORT, '127.0.0.1', () => { console.log(`Server running on port ${PORT} - Version 3.4`); });
+// === CONTACT SUBMIT (v3.6) BEGIN ===
+try {
+  const __contactSubmit = require('./contact-submit');
+  __contactSubmit.registerContactRoutes(app, { db, axios, nodemailer });
+} catch (e) {
+  console.error('[contact-submit] register failed', e);
+}
+// === CONTACT SUBMIT (v3.6) END ===
+
+app.listen(PORT, '127.0.0.1', () => { console.log(`Server running on port ${PORT} - Version 3.6`); });

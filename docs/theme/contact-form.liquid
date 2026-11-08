@@ -1,0 +1,339 @@
+{% comment %}
+  Snippet: contact-form.liquid  v0.2
+  用法：Contact us 页关掉 Dawn「Contact form」区块 → 加 Custom liquid → {% render 'contact-form' %}
+  提交：纯 HTML + fetch → https://api.yoimoimolife.com/api/contact-submit
+  成功：弹窗「工单提交成功，工单编号 XXXXXXXXXXX」；服务器写 contact_tickets + 飞书新表 + 发邮件
+  必填：Name / E-mail / Message；其余可选
+  国家/型号下拉：显示文案 = 飞书可读名称；提交 value = 简写（与质保一致）
+{% endcomment %}
+
+<style>
+  .yoimoi-contact {
+    max-width: 520px;
+    margin: 1.5rem auto 2.5rem;
+    padding: 0 1rem;
+    font-family: inherit;
+    color: #111;
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-text-size-adjust: 100%;
+  }
+  .yoimoi-contact *,
+  .yoimoi-contact select,
+  .yoimoi-contact input,
+  .yoimoi-contact textarea,
+  .yoimoi-contact button {
+    font-family: inherit;
+  }
+  .yoimoi-contact__title {
+    margin: 0 0 1.75rem;
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .yoimoi-contact label {
+    display: block;
+    margin: 1rem 0 0.4rem;
+    font-size: 16px;
+    font-weight: 500;
+    color: #1a1a1a;
+  }
+  .yoimoi-contact .req { color: #d72c0d; margin-left: 0.15rem; font-weight: 700; }
+  .yoimoi-contact select,
+  .yoimoi-contact input[type="text"],
+  .yoimoi-contact input[type="email"],
+  .yoimoi-contact input[type="tel"],
+  .yoimoi-contact textarea {
+    width: 100%;
+    padding: 0 1rem;
+    border: 1px solid #c8c8c8;
+    border-radius: 8px;
+    background: #fff;
+    box-sizing: border-box;
+    font-size: 16px;
+    color: #111;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .yoimoi-contact select,
+  .yoimoi-contact input[type="text"],
+  .yoimoi-contact input[type="email"],
+  .yoimoi-contact input[type="tel"] {
+    height: 56px;
+  }
+  .yoimoi-contact textarea {
+    min-height: 140px;
+    padding: 0.9rem 1rem;
+    resize: vertical;
+  }
+  .yoimoi-contact select {
+    padding-right: 2.2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23666' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+  }
+  .yoimoi-contact select:invalid { color: #999; }
+  .yoimoi-contact input::placeholder,
+  .yoimoi-contact textarea::placeholder { color: #999; }
+  .yoimoi-contact .phone-row {
+    display: flex;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .yoimoi-contact .phone-row select {
+    width: 96px;
+    flex: 0 0 96px;
+    border: 0;
+    border-right: 1px solid #d0d0d0;
+    border-radius: 0;
+    padding-left: 0.55rem;
+    padding-right: 1.5rem;
+  }
+  .yoimoi-contact .phone-row input {
+    border: 0;
+    border-radius: 0;
+    flex: 1;
+  }
+  .yoimoi-contact button[type="submit"] {
+    margin-top: 1.35rem;
+    width: 100%;
+    height: 56px;
+    border: 0;
+    border-radius: 6px;
+    background: #111;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .yoimoi-contact button[type="submit"]:hover { background: #333; }
+  .yoimoi-contact button[type="submit"][disabled] { opacity: 0.6; cursor: wait; }
+  .yoimoi-contact .msg {
+    margin-top: 0.75rem;
+    font-size: 0.95rem;
+  }
+  .yoimoi-contact .msg.ok { color: #0a7a2f; }
+  .yoimoi-contact .msg.err { color: #d72c0d; }
+  .yoimoi-contact-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+    padding: 1rem;
+    box-sizing: border-box;
+  }
+  .yoimoi-contact-modal.is-open { display: flex; }
+  .yoimoi-contact-modal__box {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.75rem 1.5rem 1.35rem;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,.18);
+  }
+  .yoimoi-contact-modal__text {
+    margin: 0 0 1.25rem;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: #111;
+    word-break: break-all;
+  }
+  .yoimoi-contact-modal__ok {
+    width: 100%;
+    height: 48px;
+    border: 0;
+    border-radius: 6px;
+    background: #111;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .yoimoi-contact-modal__ok:hover { background: #333; }
+</style>
+
+<div class="yoimoi-contact" id="yoimoi-contact">
+  <h2 class="yoimoi-contact__title">Contact us</h2>
+
+  <form id="YoimoiContactForm" novalidate>
+    <label for="yc-name">Name<span class="req" aria-hidden="true">*</span></label>
+    <input id="yc-name" name="name" type="text" required autocomplete="name" placeholder="your name">
+
+    <label for="yc-email">E-mail<span class="req" aria-hidden="true">*</span></label>
+    <input id="yc-email" name="email" type="email" required autocomplete="email" placeholder="your email address">
+
+    <label for="yc-country">Country</label>
+    <select id="yc-country" name="country">
+      <option value="" selected></option>
+      <option value="US">United States</option>
+      <option value="CA">Canada</option>
+      <option value="UK">United Kingdom</option>
+      <option value="DE">Germany</option>
+      <option value="IT">Italy</option>
+      <option value="FR">France</option>
+      <option value="ES">Spain</option>
+      <option value="AU">Australia</option>
+    </select>
+
+    <label for="yc-product">Product model</label>
+    <select id="yc-product" name="product_model">
+      <option value="" selected></option>
+      <option value="1002408B">2408B</option>
+      <option value="1002408F">2408F</option>
+      <option value="10002506">2506</option>
+      <option value="10000306">306</option>
+      <option value="10000209">209</option>
+      <option value="10000201">201</option>
+      <option value="100000RE">Others</option>
+    </select>
+
+    <label for="yc-order">Order number</label>
+    <input id="yc-order" name="order_id" type="text" autocomplete="off" placeholder="Order number">
+
+    <label for="yc-phone">Phone Number</label>
+    <div class="phone-row">
+      <select id="yc-dial" aria-label="Country code">
+        <option value="+852" selected>+852</option>
+        <option value="+1">+1</option>
+        <option value="+44">+44</option>
+        <option value="+49">+49</option>
+        <option value="+39">+39</option>
+        <option value="+33">+33</option>
+        <option value="+34">+34</option>
+        <option value="+61">+61</option>
+        <option value="+86">+86</option>
+      </select>
+      <input id="yc-phone" name="phone" type="tel" autocomplete="tel" placeholder="your phone number">
+    </div>
+
+    <label for="yc-body">Message<span class="req" aria-hidden="true">*</span></label>
+    <textarea id="yc-body" name="message" rows="6" required placeholder="How can we help?"></textarea>
+
+    <button type="submit" id="yc-submit">Send</button>
+    <p class="msg" id="yc-msg" hidden></p>
+  </form>
+</div>
+
+<div class="yoimoi-contact-modal" id="yc-modal" role="dialog" aria-modal="true" aria-labelledby="yc-modal-text" hidden>
+  <div class="yoimoi-contact-modal__box">
+    <p class="yoimoi-contact-modal__text" id="yc-modal-text">工单提交成功，工单编号</p>
+    <button type="button" class="yoimoi-contact-modal__ok" id="yc-modal-ok">OK</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('YoimoiContactForm');
+  if (!form) return;
+
+  var country = document.getElementById('yc-country');
+  var product = document.getElementById('yc-product');
+  var dial = document.getElementById('yc-dial');
+  var phone = document.getElementById('yc-phone');
+  var btn = document.getElementById('yc-submit');
+  var msg = document.getElementById('yc-msg');
+  var modal = document.getElementById('yc-modal');
+  var modalText = document.getElementById('yc-modal-text');
+  var modalOk = document.getElementById('yc-modal-ok');
+  var API = 'https://api.yoimoimolife.com/api/contact-submit';
+
+  function selectedText(sel) {
+    if (!sel || sel.selectedIndex < 0) return '';
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return '';
+    return (opt.text || '').trim();
+  }
+
+  function showErr(t) {
+    msg.hidden = false;
+    msg.className = 'msg err';
+    msg.textContent = t || 'Submit failed. Please try again.';
+  }
+
+  function openModal(ticketNo) {
+    modalText.textContent = '工单提交成功，工单编号 ' + ticketNo;
+    modal.hidden = false;
+    modal.classList.add('is-open');
+  }
+
+  function closeModal() {
+    modal.classList.remove('is-open');
+    modal.hidden = true;
+  }
+
+  if (modalOk) modalOk.addEventListener('click', closeModal);
+  if (modal) {
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+  }
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (btn.disabled) return;
+
+    var name = (document.getElementById('yc-name').value || '').trim();
+    var email = (document.getElementById('yc-email').value || '').trim();
+    var message = (document.getElementById('yc-body').value || '').trim();
+    if (!name || !email || !message) {
+      showErr('Please fill in Name, E-mail and Message.');
+      return;
+    }
+
+    var n = (phone.value || '').replace(/\s+/g, '');
+    var phoneVal = '';
+    if (n) {
+      phoneVal = n.indexOf('+') === 0 ? n : ((dial.value || '') + n);
+    }
+
+    var payload = {
+      name: name,
+      email: email,
+      message: message,
+      country: country.value || '',
+      country_label: selectedText(country),
+      product_model: product.value || '',
+      product_label: selectedText(product),
+      order_id: (document.getElementById('yc-order').value || '').trim(),
+      phone: phoneVal,
+      pageUrl: location.href
+    };
+
+    btn.disabled = true;
+    msg.hidden = true;
+
+    fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      credentials: 'omit'
+    })
+      .then(function (r) {
+        return r.json().then(function (data) {
+          return { ok: r.ok, data: data };
+        });
+      })
+      .then(function (res) {
+        if (res.ok && res.data && res.data.success && res.data.ticket_no) {
+          form.reset();
+          openModal(String(res.data.ticket_no));
+        } else {
+          showErr((res.data && res.data.error) || 'Submit failed. Please try again.');
+        }
+      })
+      .catch(function () {
+        showErr('Network error. Please try again.');
+      })
+      .finally(function () {
+        btn.disabled = false;
+      });
+  });
+})();
+</script>

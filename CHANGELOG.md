@@ -48,3 +48,23 @@
 
 ### Changed
 - 「表单下拉」更名为「维保信息配置」并改为三级菜单结构
+
+## [v3.6] - 2026-11-09
+
+### 新增
+- `POST /api/contact-submit`（`contact-submit.js`）
+- SQLite：`contact_tickets`、`contact_ticket_seq`；工单号 = 北京 `YYYYMMDD` + 3 位日序
+- `FEISHU_CONTACT_WEBHOOK_URL` → 独立飞书 Contact 表
+- 邮件模板 key=`contact`；提交成功 SMTP 发客户确认信
+- 主题备档 `docs/theme/contact-form.liquid` v0.2
+
+### 变更
+- `/api/get-mail-template`、`/api/save-mail-template` 支持 `key`
+- 管理后台：邮件服务 → 邮箱配置 / 邮件模板；邮件模板下三级「激活质保 / 工单」
+
+### 移除
+- Contact 不再走 Shopify `{% form 'contact' %}` 商家收件箱双写
+- Contact 不再写入质保飞书表
+
+### 兼容
+- 质保接口与 `FEISHU_WEBHOOK_URL` 不变

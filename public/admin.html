@@ -43,6 +43,15 @@
         .arrow { margin-left: auto; transition: transform 0.3s; font-size: 12px; }
         .arrow.rotate { transform: rotate(90deg); }
 
+        .submenu-nested { display: none; background: #0a1220; }
+        .submenu-nested.open { display: block; }
+        .submenu-item.submenu-toggle { display: flex; align-items: center; gap: 6px; }
+        .submenu-item .nested-arrow { margin-left: auto; font-size: 10px; transition: transform 0.3s; }
+        .submenu-item .nested-arrow.rotate { transform: rotate(90deg); }
+        .submenu-item.nested-item { padding-left: 64px; font-size: 12px; color: #94a3b8; }
+        .submenu-item.nested-item:hover { color: white; }
+        .submenu-item.nested-item.active { color: var(--sidebar-active); }
+
         .main-content { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
         .content-panel { display: none; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); animation: fadeIn 0.3s ease; max-width: 900px; margin: 0 auto; }
         .content-panel.active { display: block; }
@@ -118,7 +127,11 @@
                 <div class="menu-item" data-menu="email" id="menuEmailParent" onclick="toggleSubmenu(this)">✉️ 邮件服务 <span class="arrow">▶</span></div>
                 <div class="submenu" id="submenu-email" data-menu="email">
                     <div class="submenu-item" onclick="switchTab('email-config', this)">邮箱配置</div>
-                    <div class="submenu-item" onclick="switchTab('email-template', this)">邮件模板</div>
+                    <div class="submenu-item submenu-toggle" onclick="toggleNestedSubmenu(this)">邮件模板 <span class="arrow nested-arrow">▶</span></div>
+                    <div class="submenu-nested" id="submenu-email-tpl">
+                        <div class="submenu-item nested-item" onclick="switchTab('email-tpl-warranty', this)">激活质保</div>
+                        <div class="submenu-item nested-item" onclick="switchTab('email-tpl-contact', this)">工单</div>
+                    </div>
                 </div>
 
                 <div class="menu-item" data-menu="permissions" onclick="switchTab('permissions', this)">🔐 权限控制</div>
@@ -201,15 +214,34 @@
                 <div id="mailMsg" class="msg"></div>
             </div>
 
-            <!-- 邮件模板 -->
-            <div id="panel-email-template" class="content-panel">
-                <h2>自动回信模板配置</h2>
-                <p style="font-size:13px;color:#666;">支持变量替换：<strong>{{name}}</strong>（用户名字）、<strong>{{orderId}}</strong>（订单号）。</p>
-                <div class="form-group"><label>邮件主题</label><input type="text" id="mail_subject"></div>
-                <div class="form-group"><label>邮件正文（支持换行）</label><textarea id="mail_body" rows="8"></textarea></div>
-                <button onclick="saveMailTemplate()">保存邮件模板</button>
-                <div id="tplMsg" class="msg">✅ 模板保存成功！</div>
+            <!-- 邮件模板：激活质保 -->
+            <div id="panel-email-tpl-warranty" class="content-panel">
+                <h2>邮件模板 · 激活质保</h2>
+                <p style="font-size:13px;color:#666;line-height:1.6;">可用占位符：
+                    <strong>{{name}}</strong>（姓名）、
+                    <strong>{{orderId}}</strong>（订单号）、
+                    <strong>{{brandName}}</strong>（品牌）。
+                </p>
+                <div class="form-group"><label>邮件主题</label><input type="text" id="mail_subject_warranty" placeholder="质保激活成功通知"></div>
+                <div class="form-group"><label>邮件正文（支持换行）</label><textarea id="mail_body_warranty" rows="8" placeholder="Dear {{name}},&#10;&#10;Your warranty for order {{orderId}} has been activated."></textarea></div>
+                <button onclick="saveMailTemplate('warranty_success')">保存质保邮件模板</button>
+                <div id="tplMsgWarranty" class="msg">✅ 模板保存成功！</div>
             </div>
+
+            <!-- 邮件模板：工单 -->
+            <div id="panel-email-tpl-contact" class="content-panel">
+                <h2>邮件模板 · 工单</h2>
+                <p style="font-size:13px;color:#666;line-height:1.6;">可用占位符：
+                    <strong>{{ticket_no}}</strong>、<strong>{{name}}</strong>、<strong>{{email}}</strong>、
+                    <strong>{{message}}</strong>、<strong>{{order_id}}</strong>、<strong>{{country}}</strong>、
+                    <strong>{{product_model}}</strong>、<strong>{{phone}}</strong>。
+                </p>
+                <div class="form-group"><label>邮件主题</label><input type="text" id="mail_subject_contact" placeholder="We received your request — Ticket {{ticket_no}}"></div>
+                <div class="form-group"><label>邮件正文（支持换行）</label><textarea id="mail_body_contact" rows="8" placeholder="Hi {{name}},&#10;&#10;We received your message. Ticket: {{ticket_no}}"></textarea></div>
+                <button onclick="saveMailTemplate('contact')">保存工单邮件模板</button>
+                <div id="tplMsgContact" class="msg">✅ 模板保存成功！</div>
+            </div>
+
 
             <!-- 权限控制 -->
             <div id="panel-permissions" class="content-panel">
@@ -431,17 +463,58 @@
         if (element) {
             if (element.classList.contains('submenu-item')) {
                 element.classList.add('active');
-                const submenu = element.parentElement;
-                submenu.classList.add('open');
-                const parentMenu = submenu.previousElementSibling;
-                parentMenu.classList.add('active');
-                const arrow = parentMenu.querySelector('.arrow');
-                if (arrow) arrow.classList.add('rotate');
+                var parentEl = element.parentElement;
+                if (parentEl && parentEl.classList.contains('submenu-nested')) {
+                    parentEl.classList.add('open');
+                    var toggleItem = parentEl.previousElementSibling;
+                    if (toggleItem) {
+                        toggleItem.classList.add('active');
+                        var na = toggleItem.querySelector('.arrow');
+                        if (na) na.classList.add('rotate');
+                    }
+                    var submenu = parentEl.parentElement;
+                    if (submenu) {
+                        submenu.classList.add('open');
+                        var parentMenu = submenu.previousElementSibling;
+                        if (parentMenu) {
+                            parentMenu.classList.add('active');
+                            var arrow = parentMenu.querySelector('.arrow');
+                            if (arrow) arrow.classList.add('rotate');
+                        }
+                    }
+                } else {
+                    parentEl.classList.add('open');
+                    var parentMenu2 = parentEl.previousElementSibling;
+                    if (parentMenu2) {
+                        parentMenu2.classList.add('active');
+                        var arrow2 = parentMenu2.querySelector('.arrow');
+                        if (arrow2) arrow2.classList.add('rotate');
+                    }
+                }
             } else {
                 element.classList.add('active');
             }
         }
         if (tabId === 'permissions') loadUsers();
+        if (tabId === 'email-tpl-warranty') loadMailTemplate('warranty_success');
+        if (tabId === 'email-tpl-contact') loadMailTemplate('contact');
+    };
+
+    window.toggleNestedSubmenu = function (element) {
+        var nested = element.nextElementSibling;
+        var arrow = element.querySelector('.arrow');
+        if (!nested || !nested.classList.contains('submenu-nested')) return;
+        if (nested.classList.contains('open')) {
+            nested.classList.remove('open');
+            if (arrow) arrow.classList.remove('rotate');
+        } else {
+            nested.classList.add('open');
+            if (arrow) arrow.classList.add('rotate');
+            if (!nested.querySelector('.submenu-item.active')) {
+                var first = nested.querySelector('.submenu-item');
+                if (first) first.click();
+            }
+        }
     };
 
     window.toggleSubmenu = function (element) {
@@ -469,7 +542,8 @@
         }
         if (hasMenu('email')) {
             loadMailConfig();
-            loadMailTemplate();
+            loadMailTemplate('warranty_success');
+            loadMailTemplate('contact');
         }
     }
 
@@ -650,23 +724,45 @@
             });
     };
 
-    function loadMailTemplate() {
-        api('/api/get-mail-template').then(function (r) { return r.json(); }).then(function (data) {
+    function loadMailTemplate(key) {
+        key = key || 'warranty_success';
+        if (key === 'warranty') key = 'warranty_success';
+        var isContact = (key === 'contact' || key === 'contact_ticket');
+        if (key === 'contact_ticket') key = 'contact';
+        var subjEl = document.getElementById(isContact ? 'mail_subject_contact' : 'mail_subject_warranty');
+        var bodyEl = document.getElementById(isContact ? 'mail_body_contact' : 'mail_body_warranty');
+        var getter = (typeof api === 'function')
+            ? api('/api/get-mail-template?key=' + encodeURIComponent(key))
+            : fetch('/api/get-mail-template?key=' + encodeURIComponent(key));
+        getter.then(function (r) { return r.json(); }).then(function (data) {
             if (data) {
-                document.getElementById('mail_subject').value = data.subject || '';
-                document.getElementById('mail_body').value = data.body || '';
+                if (subjEl) subjEl.value = data.subject || '';
+                if (bodyEl) bodyEl.value = data.body || '';
             }
         }).catch(function () {});
     }
-    window.saveMailTemplate = function () {
-        const payload = {
-            subject: document.getElementById('mail_subject').value,
-            body: document.getElementById('mail_body').value
+    window.saveMailTemplate = function (key) {
+        key = key || 'warranty_success';
+        if (key === 'warranty') key = 'warranty_success';
+        var isContact = (key === 'contact' || key === 'contact_ticket');
+        if (key === 'contact_ticket') key = 'contact';
+        var subjEl = document.getElementById(isContact ? 'mail_subject_contact' : 'mail_subject_warranty');
+        var bodyEl = document.getElementById(isContact ? 'mail_body_contact' : 'mail_body_warranty');
+        var msgEl = document.getElementById(isContact ? 'tplMsgContact' : 'tplMsgWarranty');
+        var payload = {
+            key: key,
+            subject: subjEl ? subjEl.value : '',
+            body: bodyEl ? bodyEl.value : ''
         };
-        api('/api/save-mail-template', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
-            document.getElementById('tplMsg').style.display = 'block';
-            setTimeout(function () { document.getElementById('tplMsg').style.display = 'none'; }, 3000);
-        });
+        var poster = (typeof api === 'function')
+            ? api('/api/save-mail-template', { method: 'POST', body: JSON.stringify(payload) })
+            : fetch('/api/save-mail-template', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        poster.then(function () {
+            if (msgEl) {
+                msgEl.style.display = 'block';
+                setTimeout(function () { msgEl.style.display = 'none'; }, 3000);
+            }
+        }).catch(function () {});
     };
 
     // —— 权限 ——
