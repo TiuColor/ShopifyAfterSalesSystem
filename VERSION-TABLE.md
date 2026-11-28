@@ -6,3 +6,6 @@
 | contact-submit.js | **v0.2** | 2026年11月8日23:35:00 | POST /api/contact-submit；独立表+飞书+客户邮件 |
 | public/admin.html | **admin-mail-menu v0.3** | 2026年11月9日01:40:00 | 邮件服务→邮箱配置/邮件模板→激活质保、工单 |
 | docs/theme/contact-form.liquid | **v0.2** | 2026年11月8日23:35:00 | Shopify Contact 片段备档 |
+| contact-submit.js | v0.7 | 2026年11月23日23:52:30 | 平台字段、短码与必填、飞书键名 名字/型号 |
+| public/admin.html | v3.1 | 2026年11月12日19:33:53 | 发件箱/收件箱配置、H5 链接逐条保存 |
+| server.js | v3.7 | 2026年11月24日01:31:00 | 质保推飞书注入「提交时间」（北京时间） |
