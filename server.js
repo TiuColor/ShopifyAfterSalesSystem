@@ -5,6 +5,28 @@ const axios = require('axios');
 const nodemailer = require('nodemailer');
 require('dotenv').config();
 
+
+function formatBeijingSubmitTime(d) {
+  const date = d || new Date();
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+  const get = (t) => {
+    const x = parts.find((p) => p.type === t);
+    return x ? x.value : '';
+  };
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return get('year') + '-' + get('month') + '-' + get('day') + ' ' + hour + ':' + get('minute') + ':' + get('second');
+}
+
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -101,7 +123,8 @@ app.post('/api/submit-warranty', (req, res) => {
             if (rule.feishu_field === '来源') { mappedData[rule.feishu_field] = 'Web'; }
             else { mappedData[rule.feishu_field] = deepFind(formattedData, rule.shopify_key) || ""; }
           });
-          axios.post(process.env.FEISHU_WEBHOOK_URL, mappedData).catch(e => console.error(e.message));
+          if (mappedData && typeof mappedData === 'object') { mappedData['提交时间'] = formatBeijingSubmitTime(); }
+        axios.post(process.env.FEISHU_WEBHOOK_URL, mappedData).catch(e => console.error(e.message));
         }
       });
     }
@@ -192,7 +215,8 @@ app.post('/api/shopify-form', async (req, res) => {
       });
       if (isContact && (data.message || '')) { mappedData['留言'] = data.message; }
       console.log('推送飞书的数据:', mappedData);
-      if (process.env.FEISHU_WEBHOOK_URL) { axios.post(process.env.FEISHU_WEBHOOK_URL, mappedData).catch(e => console.error(e.message)); }
+      if (process.env.FEISHU_WEBHOOK_URL) { if (mappedData && typeof mappedData === 'object') { mappedData['提交时间'] = formatBeijingSubmitTime(); }
+        axios.post(process.env.FEISHU_WEBHOOK_URL, mappedData).catch(e => console.error(e.message)); }
       // Contact：永远返回 JSON（前端 fetch 后再走 Shopify 原生 contact）
       if (isContact) return res.status(200).json({ success: true, formType: 'contact' });
       // 质保普通表单提交：存完、推完飞书后带用户回质保页面显示成功状态；JSON 调用保持返回 JSON
@@ -615,4 +639,4 @@ try {
 }
 // === CONTACT SUBMIT (v3.6) END ===
 
-app.listen(PORT, '127.0.0.1', () => { console.log(`Server running on port ${PORT} - Version 3.6`); });
+app.listen(PORT, '127.0.0.1', () => { console.log(`Server running on port ${PORT} - Version 3.7`); });

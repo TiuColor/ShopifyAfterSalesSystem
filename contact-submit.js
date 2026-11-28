@@ -1,6 +1,10 @@
 /**
- * contact-submit.js  v0.2 / server v3.6
- * 独立 Contact 工单：SQLite contact_tickets + 飞书 FEISHU_CONTACT_WEBHOOK_URL + 邮件模板 key=contact
+ * contact-submit.js  v0.7
+ * 独立 Contact 工单：SQLite contact_tickets + 飞书 FEISHU_CONTACT_WEBHOOK_URL + 邮件模板 key=contact + 内部收件箱通知 v0.4（Reply-To + 正文回复按钮）
+ * v0.5: 接收 platform / platform_label；写入 contact_tickets.platform；飞书与内部通知增加「平台」。
+ * v0.6: 飞书、SQLite、内部通知的平台/国家/产品型号改为与激活质保相同的短码（AM、US、1002408B）。前台下拉仍显示全称。顾客确认邮件仍用全称。Name、Email、Platform、Country、Product model、Message 均必填（与 contact-form v0.5 对齐）。
+ * v0.7: 飞书推送键「姓名」改为「名字」、「产品型号」改为「型号」，与统一后的飞书列名一致。内部通知文案、SQLite、顾客邮件不变。
+ * 版本时间（北京时间）：2026年11月23日23:52:30
  * 用法：require('./contact-submit').registerContactRoutes(app, { db, axios, nodemailer });
  */
 'use strict';
@@ -50,6 +54,7 @@ function ensureTables(db) {
       ticket_no TEXT UNIQUE NOT NULL,
       name TEXT,
       email TEXT,
+      platform TEXT,
       country TEXT,
       product_model TEXT,
       order_id TEXT,
@@ -60,6 +65,12 @@ function ensureTables(db) {
       feishu_ok INTEGER DEFAULT 0,
       email_ok INTEGER DEFAULT 0
     )`);
+    // 已有库补列；列已存在时 SQLite 会报 duplicate column，忽略即可
+    db.run('ALTER TABLE contact_tickets ADD COLUMN platform TEXT', (e) => {
+      if (e && !/duplicate column/i.test(String(e.message || e))) {
+        console.error('[contact-submit] ALTER platform', e.message);
+      }
+    });
     db.run(`CREATE TABLE IF NOT EXISTS contact_ticket_seq (
       biz_date TEXT PRIMARY KEY,
       last_seq INTEGER NOT NULL DEFAULT 0
@@ -219,6 +230,94 @@ function sendContactEmail(deps, fields, ticketNo, cb) {
   });
 }
 
+
+function safeFromName(name) {
+  var n = String(name || '').replace(/[\r\n"<>]/g, ' ').replace(/\s+/g, ' ').trim();
+  return n || 'Customer';
+}
+
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+}
+
+function parseNotifyList(raw) {
+  return String(raw || '')
+    .split(/[,;\n]+/)
+    .map(function (s) { return s.trim(); })
+    .filter(function (s) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+    });
+}
+
+function sendContactNotify(deps, fields, ticketNo, createdAt, cb) {
+  const { db, nodemailer } = deps;
+  loadSmtp(db, (e1, config) => {
+    if (e1) return cb(e1);
+    const toList = parseNotifyList(config.contact_notify_to);
+    if (!toList.length) {
+      return cb(null, 'skip');
+    }
+    if (!config.smtp_host || !config.smtp_user || !config.smtp_pass) {
+      return cb(new Error('SMTP 未配置，无法发送内部通知'));
+    }
+    const lines = [
+      '工单号：' + ticketNo,
+      '提交时间：' + (createdAt || ''),
+      '姓名：' + (fields.name || ''),
+      '邮箱：' + (fields.email || ''),
+      '平台：' + (fields.platform || ''),
+      '国家：' + (fields.country || ''),
+      '产品型号：' + (fields.product_model || ''),
+      '订单号：' + (fields.order_id || ''),
+      '电话：' + (fields.phone || ''),
+      '留言：',
+      fields.message || '',
+      '',
+      '页面：' + (fields.page_url || '')
+    ];
+    const subject = '【YOIMOIMO】新工单 ' + ticketNo + ' — ' + (fields.name || '');
+    const fromName = safeFromName(fields.name);
+    const replyToAddr = String(fields.email || '').trim();
+    const replyToHeader = replyToAddr ? ('"' + fromName + '" <' + replyToAddr + '>') : undefined;
+    const textIntro = replyToAddr
+      ? ('【回复顾客】请直接回复此邮件，或写给：' + replyToAddr + '\n')
+      : '';
+    const textBody = textIntro + lines.join('\n');
+    let htmlBody = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.7;color:#222;">';
+    if (replyToAddr) {
+      const mailto = 'mailto:' + encodeURIComponent(replyToAddr) +
+        '?subject=' + encodeURIComponent('Re: ' + subject);
+      htmlBody += '<p>顾客提交了新工单。请点击下面的按钮直接回复顾客（不要用邮箱自带的「回复」，部分企业邮网页版会填出发件箱而不是顾客邮箱）：</p>';
+      htmlBody += '<p><a href="' + mailto + '" style="display:inline-block;background:#1a7f37;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold;">回复顾客 ' + escapeHtml(replyToAddr) + '</a></p>';
+      htmlBody += '<p style="color:#555;">若按钮无法打开，请把回信发到：<a href="' + mailto + '">' + escapeHtml(replyToAddr) + '</a></p>';
+    }
+    htmlBody += '<hr style="border:none;border-top:1px solid #ddd;margin:16px 0;" />';
+    htmlBody += '<pre style="font-family:inherit;white-space:pre-wrap;margin:0;">' + escapeHtml(lines.join('\n')) + '</pre></div>';
+    const port = parseInt(config.smtp_port || '465', 10);
+    const transporter = nodemailer.createTransport({
+      host: config.smtp_host,
+      port: port,
+      secure: String(config.smtp_port || '465') === '465',
+      auth: { user: config.smtp_user, pass: config.smtp_pass }
+    });
+    transporter
+      .sendMail({
+        from: '"' + fromName + '" <' + config.smtp_user + '>',
+        to: toList.join(', '),
+        replyTo: replyToHeader,
+        headers: replyToHeader ? { 'Reply-To': replyToHeader } : {},
+        subject: subject,
+        text: textBody,
+        html: htmlBody
+      })
+      .then(() => cb(null, 'sent'))
+      .catch((e) => cb(e));
+  });
+}
+
 function pushFeishuContact(deps, fields, ticketNo, createdAt, cb) {
   const { axios } = deps;
   const url = process.env.FEISHU_CONTACT_WEBHOOK_URL;
@@ -228,10 +327,11 @@ function pushFeishuContact(deps, fields, ticketNo, createdAt, cb) {
   }
   const payload = {
     工单号: ticketNo,
-    姓名: fields.name || '',
+    名字: fields.name || '',
     邮箱: fields.email || '',
-    国家: fields.country_label || fields.country || '',
-    产品型号: fields.product_label || fields.product_model || '',
+    平台: fields.platform || '',
+    国家: fields.country || '',
+    型号: fields.product_model || '',
     订单号: fields.order_id || '',
     电话: fields.phone || '',
     留言: fields.message || '',
@@ -261,6 +361,8 @@ function registerContactRoutes(app, deps) {
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim();
     const message = String(body.message || body.comment || '').trim();
+    const platform = String(body.platform || '').trim();
+    const platform_label = String(body.platform_label || '').trim();
     const country = String(body.country || '').trim();
     const country_label = String(body.country_label || '').trim();
     const product_model = String(body.product_model || '').trim();
@@ -269,10 +371,10 @@ function registerContactRoutes(app, deps) {
     const phone = String(body.phone || '').trim();
     const page_url = String(body.pageUrl || body.page_url || '').trim();
 
-    if (!name || !email || !message) {
+    if (!name || !email || !message || !(platform_label || platform) || !(country_label || country) || !(product_label || product_model)) {
       return res.status(400).json({
         success: false,
-        error: 'Name, Email and Message are required'
+        error: 'Name, Email, Platform, Country, Product model and Message are required'
       });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -283,6 +385,8 @@ function registerContactRoutes(app, deps) {
       name,
       email,
       message,
+      platform,
+      platform_label,
       country,
       country_label,
       product_model,
@@ -301,14 +405,15 @@ function registerContactRoutes(app, deps) {
 
       db.run(
         `INSERT INTO contact_tickets
-          (ticket_no, name, email, country, product_model, order_id, phone, message, page_url, created_at, feishu_ok, email_ok)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+          (ticket_no, name, email, platform, country, product_model, order_id, phone, message, page_url, created_at, feishu_ok, email_ok)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)`,
         [
           ticketNo,
           name,
           email,
-          country_label || country,
-          product_label || product_model,
+          platform,
+          country,
+          product_model,
           order_id,
           phone,
           message,
@@ -344,6 +449,15 @@ function registerContactRoutes(app, deps) {
               db.run('UPDATE contact_tickets SET email_ok = 1 WHERE ticket_no = ?', [ticketNo]);
             }
           });
+
+          sendContactNotify({ db, nodemailer }, fields, ticketNo, createdAt, (ne, st) => {
+            if (ne) {
+              console.error('[contact-submit] 内部通知失败:', ne.message);
+            } else if (st === 'sent') {
+              console.log('[contact-submit] 内部通知已发', ticketNo, 'replyTo=', fields.email || '');
+            }
+          });
+
         }
       );
     });

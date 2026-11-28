@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>YOIMOIMO 管理中心 (v2.7)</title>
+    <title>YOIMOIMO 管理中心 (v3.1)</title>
     <style>
         :root { --primary: #007bff; --sidebar-bg: #1e293b; --sidebar-hover: #334155; --sidebar-active: #0ea5e9; --bg-color: #f0f2f5; }
         * { box-sizing: border-box; }
@@ -94,7 +94,7 @@
     <div id="loginView">
         <div class="login-card">
             <h1>YOIMOIMO 管理中心</h1>
-            <div class="sub">v2.7 · 请登录后继续</div>
+            <div class="sub">v3.1 · 请登录后继续</div>
             <div class="form-group">
                 <label>账号</label>
                 <input type="text" id="loginUser" autocomplete="username" placeholder="用户名">
@@ -126,7 +126,11 @@
 
                 <div class="menu-item" data-menu="email" id="menuEmailParent" onclick="toggleSubmenu(this)">✉️ 邮件服务 <span class="arrow">▶</span></div>
                 <div class="submenu" id="submenu-email" data-menu="email">
-                    <div class="submenu-item" onclick="switchTab('email-config', this)">邮箱配置</div>
+                    <div class="submenu-item submenu-toggle" onclick="toggleNestedSubmenu(this)">邮箱配置 <span class="arrow nested-arrow">▶</span></div>
+                    <div class="submenu-nested" id="submenu-email-box">
+                        <div class="submenu-item nested-item" onclick="switchTab('email-smtp', this)">发件箱配置</div>
+                        <div class="submenu-item nested-item" onclick="switchTab('email-inbox', this)">收件箱配置</div>
+                    </div>
                     <div class="submenu-item submenu-toggle" onclick="toggleNestedSubmenu(this)">邮件模板 <span class="arrow nested-arrow">▶</span></div>
                     <div class="submenu-nested" id="submenu-email-tpl">
                         <div class="submenu-item nested-item" onclick="switchTab('email-tpl-warranty', this)">激活质保</div>
@@ -145,17 +149,43 @@
             <!-- H5 链接 -->
             <div id="panel-links" class="content-panel">
                 <h2>H5 页面跳转链接配置</h2>
-                <div class="form-group"><label>售后支持 (Support)</label><input type="text" id="support"></div>
-                <div class="form-group"><label>说明书与视频 (Manual)</label><input type="text" id="manual"></div>
-                <div class="form-group"><label>常见问题 (FAQ)</label><input type="text" id="faq"></div>
-                <div class="form-group"><label>电子食谱 (Recipes)</label><input type="text" id="recipes"></div>
-                <div class="form-group"><label>官网地址 (Official Website)</label><input type="text" id="official_website"></div>
+                <div class="form-group">
+                    <label>售后支持 (Support)</label>
+                    <input type="text" id="support">
+                    <button type="button" class="btn-success" onclick="saveOneLink('support')" style="margin-top:10px;">保存配置</button>
+                    <div id="linkMsg-support" class="msg">✅ 已保存</div>
+                </div>
+                <div class="form-group">
+                    <label>说明书与视频 (Manual)</label>
+                    <input type="text" id="manual">
+                    <button type="button" class="btn-success" onclick="saveOneLink('manual')" style="margin-top:10px;">保存配置</button>
+                    <div id="linkMsg-manual" class="msg">✅ 已保存</div>
+                </div>
+                <div class="form-group">
+                    <label>常见问题 (FAQ)</label>
+                    <input type="text" id="faq">
+                    <button type="button" class="btn-success" onclick="saveOneLink('faq')" style="margin-top:10px;">保存配置</button>
+                    <div id="linkMsg-faq" class="msg">✅ 已保存</div>
+                </div>
+                <div class="form-group">
+                    <label>电子食谱 (Recipes)</label>
+                    <input type="text" id="recipes">
+                    <button type="button" class="btn-success" onclick="saveOneLink('recipes')" style="margin-top:10px;">保存配置</button>
+                    <div id="linkMsg-recipes" class="msg">✅ 已保存</div>
+                </div>
+                <div class="form-group">
+                    <label>官网地址 (Official Website)</label>
+                    <input type="text" id="official_website">
+                    <button type="button" class="btn-success" onclick="saveOneLink('official_website')" style="margin-top:10px;">保存配置</button>
+                    <div id="linkMsg-official_website" class="msg">✅ 已保存</div>
+                </div>
                 <div class="form-group" style="background:#f8f9fa;padding:15px;border-radius:6px;border:1px solid #e2e8f0;">
                     <label style="margin-bottom:0;cursor:pointer;display:flex;align-items:center;"><input type="checkbox" id="warrantyToggle" onchange="toggleWarrantyInput()" style="width:18px;height:18px;margin-right:10px;cursor:pointer;"> 启用「激活质保」Shopify 页面</label>
-                    <div id="warrantyInputWrapper" style="display:none;margin-top:15px;"><input type="text" id="warranty" placeholder="请输入链接，如：https://yoimoimolife.com/pages/active-warranty"></div>
+                    <p style="margin:10px 0 0;font-size:13px;color:#666;font-weight:400;">未勾选时，H5 继续使用本站质保页面。勾选后将跳转到下面的 Shopify 页面（可修改）。</p>
+                    <div id="warrantyInputWrapper" style="display:none;margin-top:15px;"><input type="text" id="warranty" placeholder="https://yoimoimolife.com/pages/active-warranty"></div>
+                    <button type="button" class="btn-success" onclick="saveWarrantyLink()" style="margin-top:15px;">保存配置</button>
+                    <div id="linkMsg-warranty" class="msg">✅ 已保存</div>
                 </div>
-                <button onclick="saveLinks()">保存链接配置</button>
-                <div id="linkMsg" class="msg">✅ 链接保存成功！</div>
             </div>
 
             <!-- 数据映射 -->
@@ -197,9 +227,9 @@
                 <div id="msg-Product-model" class="msg">✅ 保存成功！</div>
             </div>
 
-            <!-- 邮箱配置 -->
-            <div id="panel-email-config" class="content-panel">
-                <h2>邮箱配置 (SMTP)</h2>
+            <!-- 邮箱配置 · 发件箱配置 -->
+            <div id="panel-email-smtp" class="content-panel">
+                <h2>邮箱配置 · 发件箱配置</h2>
                 <div style="display:flex;gap:15px;flex-wrap:wrap;">
                     <div class="form-group" style="flex:1;min-width:250px;"><label>SMTP 服务器 (Host)</label><input type="text" id="smtp_host" placeholder="smtp.qiye.aliyun.com"></div>
                     <div class="form-group" style="flex:1;min-width:250px;"><label>端口 (Port)</label><input type="text" id="smtp_port" placeholder="465"></div>
@@ -208,10 +238,26 @@
                     <div class="form-group" style="flex:1;min-width:250px;"><label>发件账号 (User)</label><input type="text" id="smtp_user"></div>
                     <div class="form-group" style="flex:1;min-width:250px;"><label>发件密码/授权码 (Pass)</label><input type="password" id="smtp_pass" placeholder="此处填三方客户端安全密码，不是登录密码"></div>
                 </div>
-                <div class="form-group"><label>测试收件箱</label><input type="text" id="test_email"></div>
+                <div class="form-group"><label>测试收件箱（只用于本页「发送测试邮件」）</label><input type="text" id="test_email"></div>
                 <button onclick="saveMailConfig()" class="btn-success">保存 SMTP 配置</button>
                 <button onclick="testMail()" style="background:#17a2b8;">发送测试邮件</button>
                 <div id="mailMsg" class="msg"></div>
+            </div>
+
+
+            <!-- 邮箱配置 · 收件箱配置 -->
+            <div id="panel-email-inbox" class="content-panel">
+                <h2>邮箱配置 · 收件箱配置</h2>
+                <p style="font-size:13px;color:#666;line-height:1.6;margin-top:-8px;">
+                    顾客在 Contact us 页面提交成功后，系统会用「发件箱配置」里的 SMTP，把该次提交内容发到下面的邮箱。
+                    可填多个地址，用逗号或换行分隔。留空则不发送内部通知（不影响给顾客的确认信、飞书记录和前台弹窗）。
+                </p>
+                <div class="form-group">
+                    <label>通知收件邮箱</label>
+                    <textarea id="contact_notify_to" rows="3" placeholder="例如：cs@example.com, backup@example.com"></textarea>
+                </div>
+                <button onclick="saveInboxConfig()" class="btn-success">保存收件箱配置</button>
+                <div id="inboxMsg" class="msg"></div>
             </div>
 
             <!-- 邮件模板：激活质保 -->
@@ -418,7 +464,7 @@
             { menu: 'links', tab: 'links', elSel: '.menu-item[data-menu="links"]' },
             { menu: 'mapping', tab: 'mapping', elSel: '.menu-item[data-menu="mapping"]' },
             { menu: 'warranty', tab: 'warranty-platform', elSel: '#submenu-warranty .submenu-item' },
-            { menu: 'email', tab: 'email-config', elSel: '#submenu-email .submenu-item' },
+            { menu: 'email', tab: 'email-smtp', elSel: '#submenu-email-box .submenu-item' },
             { menu: 'permissions', tab: 'permissions', elSel: '.menu-item[data-menu="permissions"]' }
         ];
         for (let i = 0; i < order.length; i++) {
@@ -547,40 +593,80 @@
         }
     }
 
+    var DEFAULT_WARRANTY_URL = 'https://yoimoimolife.com/pages/active-warranty';
+    var LINK_KEYS = ['support', 'manual', 'faq', 'recipes', 'official_website'];
+
+    function showLinkMsg(id, ok, text) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.style.color = ok ? 'green' : 'red';
+        el.innerText = text;
+        el.style.display = 'block';
+        if (ok) setTimeout(function () { el.style.display = 'none'; }, 3000);
+    }
+
     function toggleWarrantyInput() {
-        document.getElementById('warrantyInputWrapper').style.display =
-            document.getElementById('warrantyToggle').checked ? 'block' : 'none';
-        if (document.getElementById('warrantyToggle').checked) document.getElementById('warranty').focus();
+        var on = document.getElementById('warrantyToggle').checked;
+        var wrap = document.getElementById('warrantyInputWrapper');
+        var input = document.getElementById('warranty');
+        wrap.style.display = on ? 'block' : 'none';
+        if (on) {
+            if (!(input.value || '').trim()) input.value = DEFAULT_WARRANTY_URL;
+            input.focus();
+        }
     }
     window.toggleWarrantyInput = toggleWarrantyInput;
 
     function loadLinks() {
         api('/api/get-links').then(function (r) { return r.json(); }).then(function (data) {
-            for (var key in data) {
-                if (document.getElementById(key)) document.getElementById(key).value = data[key] || '';
-            }
-            if (data.warranty && data.warranty.trim() !== '') {
-                document.getElementById('warrantyToggle').checked = true;
-                toggleWarrantyInput();
-            }
+            data = data || {};
+            LINK_KEYS.forEach(function (key) {
+                var el = document.getElementById(key);
+                if (el) el.value = data[key] || '';
+            });
+            var wEl = document.getElementById('warranty');
+            var wVal = (data.warranty || '').trim();
+            if (wEl) wEl.value = wVal;
+            var tog = document.getElementById('warrantyToggle');
+            if (tog) tog.checked = !!wVal;
+            toggleWarrantyInput();
         }).catch(function () {});
     }
 
-    window.saveLinks = function () {
-        const isW = document.getElementById('warrantyToggle').checked;
-        const payload = {
-            warranty: isW ? document.getElementById('warranty').value : '',
-            support: document.getElementById('support').value,
-            manual: document.getElementById('manual').value,
-            faq: document.getElementById('faq').value,
-            recipes: document.getElementById('recipes').value,
-            official_website: document.getElementById('official_website').value
-        };
-        api('/api/save-links', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
-            document.getElementById('linkMsg').style.display = 'block';
-            setTimeout(function () { document.getElementById('linkMsg').style.display = 'none'; }, 3000);
+    window.saveOneLink = function (key) {
+        if (LINK_KEYS.indexOf(key) === -1) return;
+        var el = document.getElementById(key);
+        var payload = {};
+        payload[key] = el ? el.value : '';
+        api('/api/save-links', { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            showLinkMsg('linkMsg-' + key, true, '✅ 已保存');
+        }).catch(function (err) {
+            showLinkMsg('linkMsg-' + key, false, '❌ 保存失败：' + err);
         });
     };
+
+    window.saveWarrantyLink = function () {
+        var on = document.getElementById('warrantyToggle').checked;
+        var input = document.getElementById('warranty');
+        var url = ((input && input.value) || '').trim();
+        if (on) {
+            if (!url) {
+                url = DEFAULT_WARRANTY_URL;
+                if (input) input.value = url;
+            }
+        } else {
+            url = '';
+        }
+        api('/api/save-links', { method: 'POST', body: JSON.stringify({ warranty: url }) }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            showLinkMsg('linkMsg-warranty', true, on ? '✅ 已启用并保存 Shopify 页面' : '✅ 已关闭，H5 将使用本站质保页');
+        }).catch(function (err) {
+            showLinkMsg('linkMsg-warranty', false, '❌ 保存失败：' + err);
+        });
+    };
+
+    window.saveLinks = window.saveWarrantyLink;
 
     function loadMappings() {
         api('/api/get-mappings').then(function (r) { return r.json(); }).then(function (data) {
@@ -701,6 +787,31 @@
             el.style.display = 'block';
         });
     };
+
+    window.saveInboxConfig = function () {
+        var el = document.getElementById('contact_notify_to');
+        var msg = document.getElementById('inboxMsg');
+        var payload = { contact_notify_to: el ? el.value : '' };
+        if (msg) {
+            msg.style.color = 'blue';
+            msg.innerText = '保存中...';
+            msg.style.display = 'block';
+        }
+        api('/api/save-mail-config', { method: 'POST', body: JSON.stringify(payload) }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            if (!msg) return;
+            msg.style.color = 'green';
+            msg.innerText = '✅ 收件箱配置已保存！';
+            msg.style.display = 'block';
+            setTimeout(function () { msg.style.display = 'none'; }, 3000);
+        }).catch(function (err) {
+            if (!msg) return;
+            msg.style.color = 'red';
+            msg.innerText = '❌ 保存失败：' + err;
+            msg.style.display = 'block';
+        });
+    };
+
     window.testMail = function () {
         const t = document.getElementById('test_email').value;
         if (!t) return alert('请输入测试收件箱');
